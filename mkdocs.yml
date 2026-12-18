@@ -1,0 +1,24 @@
+site_name: Econ Atlas · 经济图谱
+theme:
+  name: material
+  language: zh
+  palette:
+    primary: teal
+plugins:
+  - search:
+      separator: '[\s\-]+|(?=[\u4e00-\u9fff])'
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+    absolute_links: warn
+nav:
+  - 首页: index.md
+  - 指标字典: data/indicators.md
+  - 操作手册: operations.md
+  - 总体设计: architecture/overview.md
+  - 架构决策: architecture/decisions/001-snapshot.md
+  - 迭代记录: superpowers/plans/2026-12-18-v0.1.md
+markdown_extensions:
+  - pymdownx.tasklist
