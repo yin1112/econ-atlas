@@ -14,7 +14,10 @@
 | v0.7 已实现 | SC-001 至 SC-008 统一数据服务 | [原件回放、标准观测、按优先级补位和统一计算](docs/superpowers/plans/2026-12-18-v0.7.md) |
 | 已实现 | SC-008 国别金融来源 | [中国报告、IMF 两条序列与画像](docs/superpowers/plans/2026-12-18-country-finance.md) |
 | v0.8 已实现，部分数据受限 | 国家经济画像深化，SC-001 至 SC-013 | [专项规格](docs/superpowers/specs/2026-12-18-v0.8-design.md) · [八阶段实施计划](docs/superpowers/plans/2026-12-18-v0.8.md) |
+| v0.9 已规划，未实施 | [SC-014 国家经济周期](docs/scenarios/cycle.md) | [方案 C 专项规格](docs/superpowers/specs/2026-12-18-v0.9-design.md) · [十阶段实施计划](docs/superpowers/plans/2026-12-18-v0.9.md) |
 
 v0.8 从综合概览进入增长、产业、人口、消费与金融研究。[研究边界](docs/scenarios/profile.md)：财政统计状态未知，实际收入限美国，支出结构不等于增长贡献。
+
+v0.9 以国家画像下的经济周期分析为核心。先扩充统一数据层的序列口径和发布版本，验证中美月季数据，再完成时钟、三组指数、八维证据、历史转向、回测和多国比较。
 
 地图按研究反馈安排。双边贸易需单独设计伙伴国和商品维度，不能直接套用地区年度序列。
