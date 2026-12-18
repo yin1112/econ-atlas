@@ -8,7 +8,8 @@ def render(catalog: Catalog) -> str:
         "# 指标字典", "", "<!-- 由 catalog/atlas.yml 生成，请勿手改。 -->", "",
     ]
     for i in catalog.indicators:
-        display = "万亿美元（原值除以 10¹²）" if i.unit == "USD" else "%（原值，不再乘 100）"
+        display = {"USD": "万亿美元（原值除以 10¹²）", "%": "%（原值，不再乘 100）",
+                   "人": "百万人（原值除以 10⁶）"}.get(i.unit, i.unit)
         lines.extend([
             f"## {i.title}", "", f"[世界银行 · {i.indicator}]({i.source})",
             "", f"频率：年度。原始单位：{i.unit}。图表单位：{display}。", "", i.note, "",

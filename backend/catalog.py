@@ -5,6 +5,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data/atlas.duckdb"
+UNITS = {
+    "NY.GDP.MKTP.CD": "USD", "NY.GDP.MKTP.KD.ZG": "%", "SP.POP.TOTL": "人",
+    "NY.GDP.PCAP.CD": "现价美元/人", "NY.GDP.PCAP.KD": "2015年不变美元/人",
+    "NY.GDP.PCAP.PP.KD": "2021年不变国际元/人",
+}
 
 
 class Entry(BaseModel):
@@ -27,7 +32,7 @@ class Indicator(Entry):
 
     @model_validator(mode="after")
     def validate_metric(self):
-        if {"NY.GDP.MKTP.CD": "USD", "NY.GDP.MKTP.KD.ZG": "%"}.get(self.indicator) != self.unit:
+        if UNITS.get(self.indicator) != self.unit:
             raise ValueError("指标与单位不一致")
         if self.source != f"https://data.worldbank.org/indicator/{self.indicator}":
             raise ValueError("来源与指标不一致")

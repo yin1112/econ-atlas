@@ -2,15 +2,15 @@
 
 研究者问：“中国 2023 年的 GDP 是多少？和前几年相比，经济规模怎样变化？”这句话里，**中国**确定地区，**GDP**还需明确统计口径，**2023 年**指定观测时期。要看趋势，就固定地区和指标，沿年份读取一条时间序列。
 
-## 五个领域，十六个主题
+## 五个领域，十八个主题
 
-基础领域定义一条观测如何被识别和追溯。其余四个领域从不同角度解释同一个经济体。当前可查[现价美元 GDP 和实际 GDP 增速](../data/indicators.md)；其他指标用于说明研究方法。下列专题的算例均为假设，不是实际统计结果。
+基础领域定义一条观测如何被识别和追溯。其余四个领域从不同角度解释同一个经济体。当前可查[经济规模、增长、人口与三种人均 GDP](../data/indicators.md)。下列专题的算例均为假设，不是实际统计结果。
 
 | 领域 | 研究问题 | 主题 |
 | --- | --- | --- |
 | 基础领域 | 在哪里、量什么、何时、谁发布？ | [地区与经济体](geography.md) · [经济指标](indicator.md) · [时间序列](observation.md) · [数据来源](source.md) |
-| 宏观经济 | 生产多少，增长是否伴随涨价和就业改善？ | [国民经济核算](macro/accounts.md) · [经济增长](macro/growth.md) · [物价与通货膨胀](macro/prices.md) · [就业与失业](macro/labour.md) |
-| 国际经济 | 与外部世界交换什么，如何计价和结算？ | [国际贸易](international/trade.md) · [国际收支](international/payments.md) · [汇率](international/exchange.md) |
+| 宏观经济 | 生产多少，增长是否伴随涨价和就业改善？ | [国民经济核算](macro/accounts.md) · [经济增长](macro/growth.md) · [人口与人均产出](macro/population.md) · [物价与通货膨胀](macro/prices.md) · [就业与失业](macro/labour.md) |
+| 国际经济 | 与外部世界交换什么，如何计价和结算？ | [国际贸易](international/trade.md) · [国际收支](international/payments.md) · [汇率](international/exchange.md) · [购买力平价](international/ppp.md) |
 | 货币与金融 | 资金以什么形式持有，价格和借贷规模如何变化？ | [货币供应](finance/money.md) · [利率](finance/rates.md) · [信贷](finance/credit.md) |
 | 财政 | 政府收支如何形成，债务如何变化？ | [财政收入与支出](fiscal/balance.md) · [政府债务](fiscal/debt.md) |
 

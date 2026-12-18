@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Trend from './Trend.vue'
-import { display, formatValue, type Point, type Unit } from './metrics'
+import Compare from './Compare.vue'
+import { display, formatValue, fetchSeries, matches, type Catalog, type Series } from './metrics'
 
-type Region = { code: string; name: string; note?: string; parent?: string }
-type Metric = { indicator: string; title: string; note: string; source: string; unit: Unit }
-type Catalog = { regions: Region[]; indicators: Metric[]; legacy: boolean }
-type Series = Metric & { region: Region; synced_at: string | null; points: Point[] }
 const catalog = ref<Catalog>()
+const comparing = ref(false)
+const query = ref('')
+const topic = ref('')
+const groups = computed(() => {
+  const regions = catalog.value?.regions ?? []
+  return regions.filter(r => r.parent === 'WLD').map(parent => ({
+    parent, children: regions.filter(r => r.parent === parent.code && (matches(parent, query.value) || matches(r, query.value)))
+  })).filter(group => group.children.length || matches(group.parent, query.value))
+})
 const selected = ref('WLD')
 const series = ref<Series[]>()
 const failed = ref(false)
@@ -36,8 +42,9 @@ async function load(code: string) {
   try {
     const info: Catalog = catalog.value ?? await get('regions')
     catalog.value = info
-    const data: Series[] = await Promise.all(info.indicators.map(i => get(`series/${i.indicator}/${code}`)))
-    if (data.some(s => s.synced_at !== data[0].synced_at)) throw new Error('数据快照不一致')
+    const metrics = topic.value ? info.indicators.filter(i => i.indicator === topic.value)
+      : info.indicators.filter(i => i.unit === 'USD' || i.unit === '%')
+    const data = await fetchSeries(metrics.map(i => [i.indicator, code]), signal)
     if (active === request) series.value = data
   } catch {
     if (active === request) failed.value = true
@@ -59,19 +66,34 @@ load('WLD')
   </header>
   <main class="wrap">
     <div class="intro">
-      <div><small>年度指标 &nbsp; / &nbsp; GDP</small><h1>经济规模与增长</h1></div>
-      <nav aria-label="地区层级">
-        <template v-for="r in catalog?.regions" :key="r.code">
-          <span v-if="r.parent" aria-hidden="true">›</span>
-          <button :aria-pressed="selected === r.code" @click="load(r.code)">{{ r.name }}</button>
-        </template>
+      <div><small>世界发展指标 &nbsp; / &nbsp; 年度数据</small><h1>{{ comparing ? '经济体比较' : '经济规模与增长' }}</h1></div>
+      <nav v-if="catalog" aria-label="研究模式">
+        <button :aria-pressed="!comparing" @click="comparing = false">地区概览</button>
+        <button :aria-pressed="comparing" @click="comparing = true">经济体比较</button>
       </nav>
     </div>
+    <aside v-if="catalog?.legacy || catalog?.update_available">当前为旧版快照。请停止后端，备份后运行 <code>python -m backend.sync</code> 并重启、刷新页面。</aside>
+    <Compare v-if="comparing && catalog" :catalog="catalog" :initial="selected" />
+    <template v-else>
+    <section v-if="catalog" class="picker">
+      <div class="controls">
+        <button :aria-pressed="selected === 'WLD'" @click="load('WLD')">世界</button>
+        <input type="search" v-model="query" placeholder="搜索地区或代码" aria-label="搜索地区或代码">
+        <select aria-label="概览指标" v-model="topic" @change="load(selected)">
+          <option value="">经济规模与增长</option>
+          <option v-for="i in catalog.indicators" :key="i.indicator" :value="i.indicator">{{ i.title }}</option>
+        </select>
+      </div>
+      <div class="group" v-for="{parent, children} in groups" :key="parent.code">
+        <button :aria-pressed="selected === parent.code" @click="load(parent.code)">{{ parent.name }}</button>
+        <button v-for="r in children" :key="r.code" :aria-pressed="selected === r.code" @click="load(r.code)">{{ r.name }}</button>
+      </div>
+      <p v-if="!groups.length">未找到匹配的区域或经济体。</p>
+    </section>
     <section v-if="failed" role="alert">无法访问数据服务。<button @click="load(selected)">重试</button></section>
     <section v-else-if="!series" role="status">正在加载年度数据…</section>
     <section v-else-if="!years.length">尚无数据。请停止后端，在项目根目录运行 <code>python -m backend.sync</code> 后重启。</section>
     <template v-else-if="catalog">
-      <aside v-if="catalog.legacy">当前为旧版快照，仅可查询现价 GDP。请停止后端，备份后运行 <code>python -m backend.sync</code> 并重启、刷新页面。</aside>
       <p v-if="series[0].region.note">{{ series[0].region.note }}</p>
       <div class="panels">
         <section v-for="s in columns" :key="s.indicator" class="plot">
@@ -82,7 +104,7 @@ load('WLD')
           <div class="value" :style="{color: display[s.unit].color}">
             {{ formatValue(s.latest?.value ?? null, s.unit) }} <span>{{ display[s.unit].label }}</span>
           </div>
-          <Trend :points="s.points" :unit="s.unit" :title="s.title" />
+          <Trend :lines="[{name:s.title, points:s.points}]" :unit="s.unit" :title="s.title" />
           <p>{{ s.note }}</p>
           <a :href="s.source" target="_blank" rel="noopener">世界银行 · {{ s.indicator }} ↗</a>
         </section>
@@ -105,6 +127,7 @@ load('WLD')
       <footer v-if="series[0].synced_at">
         <span>最近同步：{{ new Date(series[0].synced_at).toLocaleString('zh-CN') }}</span>
       </footer>
+    </template>
     </template>
   </main>
 </template>

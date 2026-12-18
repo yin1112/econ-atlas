@@ -1,9 +1,33 @@
-export type Unit = 'USD' | '%'
+export type Unit = keyof typeof display
 export type Point = { year: number; value: number | null }
+export type Region = { code: string; name: string; note?: string; parent?: string }
+export type Metric = { indicator: string; title: string; note: string; source: string; unit: Unit }
+export type Catalog = { regions: Region[]; indicators: Metric[]; legacy: boolean; update_available?: boolean }
+export type Series = Metric & { region: Region; synced_at: string | null; points: Point[] }
+
+const perCapita = (label: string) => ({ label, divisor: 1, digits: 2, color: '#3861ad' })
 
 export const display = {
   USD: { label: '万亿美元', divisor: 1e12, digits: 3, color: '#008774' },
   '%': { label: '%', divisor: 1, digits: 2, color: '#3861ad' },
+  '人': { label: '百万人', divisor: 1e6, digits: 3, color: '#976221' },
+  '现价美元/人': perCapita('现价美元/人'),
+  '2015年不变美元/人': perCapita('2015年不变美元/人'),
+  '2021年不变国际元/人': perCapita('2021年不变国际元/人'),
+}
+
+export async function fetchSeries(pairs: [string, string][], signal: AbortSignal): Promise<Series[]> {
+  const data = await Promise.all(pairs.map(async ([indicator, code]) => {
+    const response = await fetch(`/api/series/${indicator}/${code}`, { signal })
+    if (!response.ok) throw new Error('序列请求失败')
+    return await response.json() as Series
+  }))
+  if (data.some(s => s.synced_at !== data[0].synced_at)) throw new Error('数据快照不一致')
+  return data
+}
+
+export function matches(region: Region, query: string) {
+  return region.name.includes(query.trim()) || region.code.includes(query.trim().toUpperCase())
 }
 
 export function formatValue(value: number | null, unit: Unit) {

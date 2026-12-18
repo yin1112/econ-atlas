@@ -1,5 +1,7 @@
 import duckdb
 import pytest
+from io import BytesIO
+from zipfile import ZipFile
 
 
 def snapshot(db):
@@ -27,3 +29,45 @@ def test_failed_sync_preserves_snapshot(db, rows, case):
     with pytest.raises(ValueError):
         sync(db)
     assert snapshot(db) == before
+
+
+@pytest.mark.parametrize("metric,bad", [("SP.POP.TOTL", 0), ("NY.GDP.PCAP.PP.KD", -1)])
+def test_invalid_population_or_per_capita(db, rows, metric, bad):
+    from backend.sync import sync
+    next(r for r in rows if r["indicator"]["id"] == metric)["value"] = bad
+    with pytest.raises(ValueError):
+        sync(db)
+    assert not db.exists()
+
+
+def test_wdi_archive_filters_regions_and_preserves_missing():
+    from backend import sync
+    data = BytesIO()
+    with ZipFile(data, "w") as z:
+        z.writestr("API_SP.POP.TOTL_DS2_en_csv_v2_1.csv",
+                   '\ufeff"Data Source","World Development Indicators",\n\n'
+                   'Country Name,Country Code,Indicator Name,Indicator Code,1999,2000,2001,\n'
+                   'China,CHN,"Population, total",SP.POP.TOTL,50,60,,\n'
+                   'Other,OTH,"Population, total",SP.POP.TOTL,1,2,3,\n')
+    rows = sync.parse_archive(data.getvalue(), "SP.POP.TOTL", {"CHN"})
+    assert [(r["date"], r["value"]) for r in rows] == [(2000, 60), (2001, None)]
+    with pytest.raises(ValueError):
+        sync.parse_archive(data.getvalue(), "NY.GDP.PCAP.CD", {"CHN"})
+
+
+def test_timeout_uses_complete_json_only(monkeypatch):
+    import httpx
+    from backend.sync import download, load_catalog
+    catalog = load_catalog()
+    catalog.indicators = [catalog.indicators[4]]
+    meta = {"pages": 1, "total": 1}
+    def get(self, url, params):
+        if "downloadformat" in params:
+            raise httpx.ReadTimeout("CSV timeout")
+        record = dict(countryiso3code="CHN", indicator={"id": "NY.GDP.PCAP.KD"}, date="2023", value=987)
+        return httpx.Response(200, json=[meta, [record]], request=httpx.Request("GET", url))
+    monkeypatch.setattr(httpx.Client, "get", get)
+    assert download(catalog)[0]["value"] == 987
+    meta["pages"] = 2
+    with pytest.raises(ValueError):
+        download(catalog)

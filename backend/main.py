@@ -8,8 +8,9 @@ from .catalog import DB, Catalog, load_catalog
 
 
 def create_app(db: Path) -> FastAPI:
-    app = FastAPI(title="Econ Atlas", version="0.2.0")
+    app = FastAPI(title="Econ Atlas", version="0.3.0")
     legacy = False
+    configured = load_catalog()
     if db.exists():
         with duckdb.connect(str(db), read_only=True) as conn:
             # Keep labels and units paired with the snapshot until the next sync.
@@ -19,7 +20,7 @@ def create_app(db: Path) -> FastAPI:
                 raw = {"regions": raw.pop("regions"), "indicators": [raw]}
             catalog = Catalog.model_validate(raw)
     else:
-        catalog = load_catalog()
+        catalog = configured
 
     @app.get("/api/health")
     def health():
@@ -27,7 +28,7 @@ def create_app(db: Path) -> FastAPI:
 
     @app.get("/api/regions")
     def regions():
-        return {**catalog.model_dump(), "legacy": legacy}
+        return {**catalog.model_dump(), "legacy": legacy, "update_available": catalog != configured}
 
     @app.get("/api/series/{indicator}/{region}")
     def series(indicator: str, region: str):

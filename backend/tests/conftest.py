@@ -9,8 +9,15 @@ def rows():
     growth = [dict(countryiso3code=code, date="2023", value=value,
                    indicator={"id": "NY.GDP.MKTP.KD.ZG"})
               for code, value in zip(values, [0, 2.1, -1.25])]
-    return [dict(countryiso3code=code, date="2023", value=value,
-                 indicator={"id": "NY.GDP.MKTP.CD"}) for code, value in values.items()] + growth
+    from backend.catalog import load_catalog
+    catalog = load_catalog()
+    sample = [dict(countryiso3code=code, date="2023", value=value,
+                   indicator={"id": "NY.GDP.MKTP.CD"}) for code, value in values.items()] + growth
+    known = {(r["countryiso3code"], r["indicator"]["id"]) for r in sample}
+    return sample + [dict(countryiso3code=r.code, date="2023", value=1234,
+                          indicator={"id": i.indicator})
+                     for r in catalog.regions for i in catalog.indicators
+                     if (r.code, i.indicator) not in known]
 
 
 @pytest.fixture

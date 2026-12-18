@@ -85,3 +85,33 @@ test('旧请求不会覆盖新地区', async ({ page }) => {
   await request.response()
   await expect(page.getByRole('row').filter({ hasText: '2025' })).toContainText('1.000')
 })
+
+test('跨区域搜索和 PPP 对照按共同年份计算，缺年不借值', async ({ page }) => {
+  const places = [...regions, { code: 'NAC', name: '北美洲', parent: 'WLD' },
+    { code: 'USA', name: '美国', parent: 'NAC' }, { code: 'JPN', name: '日本', parent: 'EAS' }]
+  const ppp = { indicator: 'NY.GDP.PCAP.PP.KD', title: '人均 GDP（购买力平价 PPP）',
+    unit: '2021年不变国际元/人', note: '国际元不是可兑换美元', source: 'https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD' }
+  await page.route('**/api/regions', route => route.fulfill({ json: { regions: places, indicators: [amount, growth, ppp] } }))
+  await page.route('**/api/series/**', route => {
+    const [id, code] = route.request().url().split('/').slice(-2)
+    const metric = [amount, growth, ppp].find(i => i.indicator === id)!
+    return route.fulfill({ json: { ...metric, region: places.find(r => r.code === code), synced_at: '2026-01-01',
+      points: [{ year: 2023, value: code === 'USA' ? 70000 : 20000 },
+        { year: 2024, value: code === 'USA' ? null : 22000 }] } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '经济体比较' }).click()
+  await page.getByLabel('比较指标').selectOption(ppp.indicator)
+  await page.getByPlaceholder('搜索经济体或代码').fill('usa')
+  await page.getByRole('checkbox', { name: /美国/ }).check()
+  await expect(page.getByText('最近共同年份：2023 年')).toBeVisible()
+  await expect(page.locator('tbody tr').first().locator('td')).toHaveText(['2024', '22000.00', '—'])
+  await expect(page.getByRole('img', { name: /2021年不变国际元/ })).toBeVisible()
+  await page.getByLabel('起始年份').selectOption('2024')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.getByText('所选范围内没有共同有值的年份')).toBeVisible()
+  await page.getByRole('button', { name: '移除美国' }).click()
+  await expect(page.locator('tbody td')).toHaveCount(2)
+  await page.setViewportSize({width: 375, height: 800})
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})

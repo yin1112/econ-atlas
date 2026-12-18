@@ -9,7 +9,43 @@ indicators:
     unit: "%"
     source: https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG
     note: 世界银行公布的不变价 GDP 年度增长率，比较上年实际产出。负值表示收缩，零表示持平。
+  - indicator: SP.POP.TOTL
+    title: 总人口
+    unit: 人
+    source: https://data.worldbank.org/indicator/SP.POP.TOTL
+    note: 年中人口估计，按常住人口口径统计。人口规模影响总产出与人均产出的关系。
+  - indicator: NY.GDP.PCAP.CD
+    title: 人均 GDP（现价美元）
+    unit: 现价美元/人
+    source: https://data.worldbank.org/indicator/NY.GDP.PCAP.CD
+    note: 按当年价格和汇率计价，适合观察名义水平。汇率变化会影响比较结果。
+  - indicator: NY.GDP.PCAP.KD
+    title: 人均 GDP（不变价）
+    unit: 2015年不变美元/人
+    source: https://data.worldbank.org/indicator/NY.GDP.PCAP.KD
+    note: 剔除价格变化，适合观察同一经济体人均实际产出的长期变化。跨经济体比较优先查看购买力平价。
+  - indicator: NY.GDP.PCAP.PP.KD
+    title: 人均 GDP（购买力平价 PPP）
+    unit: 2021年不变国际元/人
+    source: https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD
+    note: 按购买力平价调整不同经济体的价格水平，适合比较同期人均实际产出。国际元不是可兑换美元，人均产出不代表家庭收入。
 regions:
   - {code: WLD, name: 世界}
   - {code: EAS, name: 东亚与太平洋, parent: WLD, note: 世界银行区域口径，含所有收入组}
   - {code: CHN, name: 中国, parent: EAS}
+  - {code: JPN, name: 日本, parent: EAS}
+  - {code: KOR, name: 韩国, parent: EAS}
+  - {code: IDN, name: 印度尼西亚, parent: EAS}
+  - {code: NAC, name: 北美洲, parent: WLD}
+  - {code: USA, name: 美国, parent: NAC}
+  - {code: CAN, name: 加拿大, parent: NAC}
+  - {code: ECS, name: 欧洲与中亚, parent: WLD}
+  - {code: DEU, name: 德国, parent: ECS}
+  - {code: FRA, name: 法国, parent: ECS}
+  - {code: GBR, name: 英国, parent: ECS}
+  - {code: RUS, name: 俄罗斯, parent: ECS}
+  - {code: SAS, name: 南亚, parent: WLD}
+  - {code: IND, name: 印度, parent: SAS}
+  - {code: LCN, name: 拉丁美洲与加勒比, parent: WLD}
+  - {code: BRA, name: 巴西, parent: LCN}
+  - {code: MEX, name: 墨西哥, parent: LCN}

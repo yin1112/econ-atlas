@@ -9,7 +9,7 @@ GROWTH = "/api/series/NY.GDP.MKTP.KD.ZG/CHN"
 def test_same_year_distinct_metrics(db):
     sync(db)
     client = TestClient(create_app(db))
-    assert [i["unit"] for i in client.get("/api/regions").json()["indicators"]] == ["USD", "%"]
+    assert [i["unit"] for i in client.get("/api/regions").json()["indicators"]][:2] == ["USD", "%"]
     rate = client.get(GROWTH).json()
     assert rate["points"][23] == {"year": 2023, "value": -1.25}
     assert rate["synced_at"] == client.get(URL).json()["synced_at"]
@@ -46,9 +46,24 @@ def test_empty_and_unknown(db):
 def test_hierarchy_and_series(db):
     sync(db)
     client = TestClient(create_app(db))
-    assert [r["parent"] for r in client.get("/api/regions").json()["regions"]] == [None, "WLD", "EAS"]
+    parents = {r["code"]: r["parent"] for r in client.get("/api/regions").json()["regions"]}
+    assert parents == {"WLD": None, **{group: "WLD" for group in ("EAS","ECS","NAC","SAS","LCN")},
+                       "CHN": "EAS", "JPN": "EAS", "KOR": "EAS", "IDN": "EAS",
+                       "USA": "NAC", "CAN": "NAC", "DEU": "ECS", "FRA": "ECS",
+                       "GBR": "ECS", "RUS": "ECS", "IND": "SAS", "BRA": "LCN", "MEX": "LCN"}
     result = client.get(URL).json()
     assert result["region"]["code"] == "CHN"
     assert result["unit"] == "USD" and result["synced_at"]
     assert result["points"][22:24] == [
         {"year": 2022, "value": None}, {"year": 2023, "value": 18270356654533.2}]
+
+
+def test_per_capita_units_and_population(db):
+    sync(db)
+    client = TestClient(create_app(db))
+    for code, unit in [("SP.POP.TOTL", "人"), ("NY.GDP.PCAP.CD", "现价美元/人"),
+                       ("NY.GDP.PCAP.KD", "2015年不变美元/人"),
+                       ("NY.GDP.PCAP.PP.KD", "2021年不变国际元/人")]:
+        result = client.get(f"/api/series/{code}/JPN").json()
+        assert result["unit"] == unit
+        assert result["points"][23]["value"] == 1234

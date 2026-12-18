@@ -22,6 +22,8 @@
 | 资本形成 | Capital formation | 当期形成的固定资本、存货变动和贵重物品净获得等。 |
 | 实际 GDP 增速 | Real GDP growth | 剔除价格变化后，产出量相对基期的变化率。 |
 | 人均 GDP | GDP per capita | GDP 除以相应人口，区别于居民收入。 |
+| 总人口 | Total population | 指定地区的全部人口，本项目使用世界银行年中人口估计。 |
+| 最近共同年份 | Latest common year | 所选区间内所有参与比较的经济体对该指标都有值的最后一年。 |
 | 消费者价格指数（CPI） | Consumer price index | 反映居民消费的一组商品和服务的价格水平相对基期的变化。 |
 | 通货膨胀率 | Inflation rate | 指定价格指数在比较期内的变化率，需说明指数和时期。 |
 | 劳动力 | Labour force | 就业者和失业者之和。 |
@@ -38,6 +40,8 @@
 | 资本账户 | Capital account | 记录资本转移和非生产非金融资产交易的账户。 |
 | 金融账户 | Financial account | 记录对外金融资产和负债交易的账户。 |
 | 汇率 | Exchange rate | 一种货币以另一种货币计量的价格，须注明报价方向。 |
+| 购买力平价 | Purchasing power parity (PPP) | 比较不同经济体购买可比商品与服务所需货币数量的换算比率。 |
+| 国际元 | International dollar | 购买力比较单位，在相应基准下具有一美元在美国的购买力。 |
 
 ## 货币与金融
 

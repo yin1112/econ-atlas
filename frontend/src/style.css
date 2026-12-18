@@ -37,6 +37,26 @@ tbody tr:hover { background:#effbf8 }
 aside { margin:20px 0; background:#e3f1ee; padding:16px 20px; border-radius:10px; color:#34545b; font-size:14px }
 b { margin-right:12px }
 footer { padding-bottom:30px }
+.picker,.comparison { margin-bottom:18px }
+.picker { padding:18px 24px }
+.controls,.group,.choices { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.controls,.choices { font-size:14px; color:#425c68 }
+.controls label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100% }
+select,input[type=search] { max-width:100%; border:1px solid #cbdcde; border-radius:8px; background:white; color:#184150; font:inherit; padding:9px }
+input[type=checkbox] { accent-color:#007565 }
+.group { gap:5px; margin-top:7px }
+.group button { padding:7px 12px }
+.group button:first-child { min-width:155px; text-align:left; font-weight:600 }
+.group button:not(:first-child):not([aria-pressed=true]) { background:#f4f8f8 }
+.choices,.legend { margin:16px 0 }
+.choices label { background:#f4f8f8; border-radius:6px; padding:5px 9px; cursor:pointer }
+.legend strong { font-size:15px; letter-spacing:0 }
+.comparison .meta { margin-bottom:10px }
+.chips button:disabled { cursor:default }
+.common { background:#e6f6f1 }
+.scroll th:first-child { left:0; z-index:1 }
+.scroll td:first-child { position:sticky; left:0; background:#f4f8f8 }
+.scroll td { white-space:nowrap }
 @media(max-width:800px) {
   .panels { grid-template-columns:minmax(0,1fr) }
   section { padding:16px }

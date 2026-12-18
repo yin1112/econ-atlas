@@ -1,7 +1,10 @@
 """Run offline relative to the API: python -m backend.sync."""
+import csv
 from datetime import date
+from io import BytesIO, TextIOWrapper
 from math import isfinite
 from pathlib import Path
+from zipfile import ZipFile
 
 import duckdb
 import httpx
@@ -11,22 +14,53 @@ from .catalog import DB, Catalog, load_catalog
 START = 2000
 
 
+def parse_archive(content: bytes, indicator: str, codes: set[str]) -> list[dict]:
+    """Read only the WDI data file, skipping the metadata CSVs and preamble."""
+    rows = []
+    with ZipFile(BytesIO(content)) as archive:
+        files = [n for n in archive.namelist() if n.startswith("API_") and n.endswith(".csv")]
+        if len(files) != 1:
+            raise ValueError(f"{indicator} 数据文件不唯一")
+        with TextIOWrapper(archive.open(files[0]), encoding="utf-8-sig", newline="") as stream:
+            reader = csv.reader(stream)
+            header = next((r for r in reader if r[:2] == ["Country Name", "Country Code"]), [])
+            if header[2:4] != ["Indicator Name", "Indicator Code"]:
+                raise ValueError(f"{indicator} 表头无效")
+            years = [(j, int(y)) for j, y in enumerate(header[4:], 4) if y and int(y) >= START]
+            for row in reader:
+                if not row or row[1] not in codes:
+                    continue
+                if row[3] != indicator or not years or len(row) <= years[-1][0]:
+                    raise ValueError(f"{indicator} 指标错误或记录截断")
+                for j, year in years:
+                    rows.append({"countryiso3code": row[1], "date": year,
+                                 "indicator": {"id": indicator},
+                                 "value": float(row[j]) if row[j] else None})
+    return rows
+
+
 def download(catalog: Catalog) -> list[dict]:
     rows = []
-    with httpx.Client(timeout=20, follow_redirects=True) as client:
+    codes = {r.code for r in catalog.regions}
+    with httpx.Client(timeout=30, follow_redirects=True) as client:
         for metric in catalog.indicators:
-            for region in catalog.regions:
-                url = f"https://api.worldbank.org/v2/country/{region.code}/indicator/{metric.indicator}"
-                response = client.get(url, params={"format": "json", "per_page": 100})
+            url = f"https://api.worldbank.org/v2/en/indicator/{metric.indicator}"
+            try:
+                response = client.get(url, params={"downloadformat": "csv"})
+            except httpx.TimeoutException:
+                # Same WDI indicator, alternate transport only for a timeout.
+                url = f"https://api.worldbank.org/v2/country/all/indicator/{metric.indicator}"
+                response = client.get(url, params={"format": "json", "per_page": 20000})
                 meta, records = response.raise_for_status().json()
                 if meta["pages"] != 1 or len(records) != meta["total"]:
-                    raise ValueError("响应不完整")
+                    raise ValueError(f"{metric.indicator} JSON 响应不完整")
                 for record in records:
-                    if (record["countryiso3code"] != region.code
-                            or record["indicator"]["id"] != metric.indicator):
-                        raise ValueError("地区或指标与请求不符")
-                    if int(record["date"]) >= START:
+                    if record["indicator"]["id"] != metric.indicator:
+                        raise ValueError("指标与请求不符")
+                    if record["countryiso3code"] in codes and int(record["date"]) >= START:
                         rows.append(record)
+            else:
+                rows.extend(parse_archive(response.raise_for_status().content, metric.indicator, codes))
     return rows
 
 
@@ -42,9 +76,10 @@ def observations(catalog: Catalog, rows: list[dict]) -> list[tuple]:
         if series not in expected or year not in years or key in values:
             raise ValueError(f"无效或重复观测: {key}")
         if value is not None:
+            unit = expected[series].unit
             if (type(value) not in (float, int) or not isfinite(value)
-                    or (expected[series].unit == "USD" and value < 0)):
-                raise ValueError(f"无效 GDP: {key}")
+                    or (unit != "%" and value < 0) or (unit == "人" and value == 0)):
+                raise ValueError(f"无效观测值: {key}")
             populated.add(series)
         values[key] = value
     missing = expected.keys() - populated

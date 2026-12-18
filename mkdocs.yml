@@ -24,6 +24,7 @@ nav:
       - SC-001 经济规模: scenarios/economic-scale.md
       - SC-002 实际增长: scenarios/economic-growth.md
       - SC-003 人均产出: scenarios/per-capita-output.md
+      - SC-004 经济体比较: scenarios/comparison.md
   - 领域模型:
       - 领域全景: domain/index.md
       - 统一术语: domain/glossary.md
@@ -35,12 +36,14 @@ nav:
       - 宏观经济:
           - 国民经济核算: domain/macro/accounts.md
           - 经济增长: domain/macro/growth.md
+          - 人口与人均产出: domain/macro/population.md
           - 物价与通货膨胀: domain/macro/prices.md
           - 就业与失业: domain/macro/labour.md
       - 国际经济:
           - 国际贸易: domain/international/trade.md
           - 国际收支: domain/international/payments.md
           - 汇率: domain/international/exchange.md
+          - 购买力平价: domain/international/ppp.md
       - 货币与金融:
           - 货币供应: domain/finance/money.md
           - 利率: domain/finance/rates.md
@@ -55,9 +58,12 @@ nav:
   - 架构决策:
       - 001 本地快照: architecture/decisions/001-snapshot.md
       - 002 多指标快照: architecture/decisions/002-multi-indicator.md
+      - 003 经济体比较: architecture/decisions/003-comparison.md
   - 迭代记录:
       - v0.1 实施: superpowers/plans/2026-12-18-v0.1.md
       - v0.2 规格: superpowers/specs/2026-12-18-v0.2-design.md
       - v0.2 实施: superpowers/plans/2026-12-18-v0.2.md
+      - v0.3 规格: superpowers/specs/2026-12-18-v0.3-design.md
+      - v0.3 实施: superpowers/plans/2026-12-18-v0.3.md
 markdown_extensions:
   - pymdownx.tasklist
