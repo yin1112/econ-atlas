@@ -40,7 +40,10 @@ def verify(db: Path) -> int:
             rows = conn.execute("""select area,period,raw_value from raw.observations
                                   where batch=? and code=?""",[batch,code]).fetchall()
             areas = {r[0] for r in rows}
-            if origin == "country":
+            if origin == "profile":
+                from .profile_sync import parse as parse_profile
+                replay = parse_profile(code,content,areas,json.loads(meta)["cutoff"])
+            elif origin == "country":
                 from .country import parse
                 replay = [(a,t,v) for k,a,t,v in parse(source,content,areas) if k==code]
             elif source == "BIS":

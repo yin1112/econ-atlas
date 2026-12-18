@@ -29,6 +29,7 @@ nav:
       - SC-006 经济增长与就业: scenarios/employment.md
       - SC-007 汇率与美元 GDP: scenarios/exchange.md
       - SC-008 货币与金融: scenarios/finance.md
+      - SC-009 至 013 国家画像: scenarios/profile.md
   - 领域模型:
       - 领域全景: domain/index.md
       - 统一术语: domain/glossary.md
@@ -70,6 +71,7 @@ nav:
       - 007 BIS 独立快照: architecture/decisions/007-bis.md
       - 008 统一观测与来源补位: architecture/decisions/008-standard.md
       - 009 国别金融来源: architecture/decisions/009-country.md
+      - 011 画像扩展来源: architecture/decisions/011-profile.md
   - 迭代记录:
       - v0.1 实施: superpowers/plans/2026-12-18-v0.1.md
       - v0.2 规格: superpowers/specs/2026-12-18-v0.2-design.md

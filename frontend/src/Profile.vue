@@ -6,6 +6,7 @@ import MetricCard from './MetricCard.vue'
 import SourceNotes from './SourceNotes.vue'
 import FinancePanel from './FinancePanel.vue'
 import Trend from './Trend.vue'
+import ProfileBoard from './ProfileBoard.vue'
 
 const props = defineProps<{ catalog: Catalog; study: Study; mode:'profile'|'labour'|'finance' }>()
 const emit = defineEmits<{ open: [mode:'research'|'labour'|'finance'|'overview', indicator?:string] }>()
@@ -16,7 +17,7 @@ const { region, year, base, reference } = toRefs(props.study)
 const economies = props.catalog.regions.filter(r => r.parent && r.parent !== 'WLD')
 const references = props.catalog.regions.filter(r => !r.parent || r.parent === 'WLD')
 const place = computed(() => economies.find(r => r.code === region.value))
-const benchmark = computed(() => references.find(r => r.code === reference.value)?.name)
+const benchmark = computed(() => props.catalog.regions.find(r => r.code === reference.value)?.name)
 const gdp = 'GDP_CURRENT_USD', ppp = 'GDP_PC_PPP'
 const real = 'GDP_CONSTANT_LCU', perHead = 'GDP_PC_CONSTANT_USD', growth = 'GDP_REAL_GROWTH'
 const rates = ['UNEMPLOYMENT','PARTICIPATION','EMPLOYMENT_RATIO']
@@ -38,7 +39,10 @@ const groups = finance ? [...financialGroups, {title:'实体经济对照',ids:[g
 const core = groups.flatMap(g => g.ids)
 const inputs = profile ? [...core,real,perHead,...(hasFinance ? financialIds : [])] : core
 const supported = inputs.every(id => props.catalog.indicators.some(i => i.indicator === id))
-const policy = ref('fixed')
+const policy = computed({
+  get:()=>profile ? props.study.policy ?? 'fixed' : 'fixed',
+  set:(v:string)=>{ props.study.policy=v },
+})
 const retry = ref(0)
 const { stats, calculationFailed } = useAnalysis(props.study,props.catalog,retry,supported)
 const failed = ref(false)
@@ -137,8 +141,10 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
       </template>
       <label v-if="profile">参照对象 <select v-model="reference">
         <option v-for="r in references" :key="r.code" :value="r.code">{{ r.name }}</option>
+        <option v-for="r in economies" :key="r.code" :value="r.code">{{ r.name }}</option>
       </select></label>
     </section>
+    <ProfileBoard v-if="profile" :study="study" :policy="policy" :stamp="catalog.synced_at" />
     <FinancePanel v-if="finance" :region="region" :year="year" :base="base" />
     <section v-if="failed || calculationFailed" role="alert">读取失败或快照已变化，请重试或刷新页面。<button @click="retry++">重试</button></section>
     <section v-else-if="!rows" role="status">正在读取年度数据…</section>

@@ -4,6 +4,10 @@
 
 v0.7 统一查询 WDI 年度指标和国际清算银行 BIS 季末信贷占比、月末政策利率。所有业务调用使用 `/api/v2` 和[统一编码](docs/data/indicators.md)。首次升级先停 API，备份并移走两份原库，按下方命令重新同步。详见[升级、补位与恢复](docs/operations.md)。
 
+## v0.8 国家经济画像
+
+已有 v0.7 库：停止本机 API，备份 `data/atlas.duckdb`、`data/bis.duckdb` 和 `data/raw/`，运行 `python -m backend.profile_sync`、`python -m backend.store --verify`，重启 API。画像页选择中国 2024，展开「贸易与收支」核对开放度，点击读数查看窗口趋势、同期参照和原始输入。详见[覆盖与限制](docs/scenarios/profile.md)。
+
 ## 初次运行
 
 已有 v0.7 数据时，停 API、备份后运行 `python -m backend.country`，再校验并重启。选择「经济体画像 → 中国 → 2025」查人民银行和统计局指标；切换韩国查 IMF 市场利率。13 个经济体的[来源策略](docs/data/indicators.md#国别金融来源)按指标生效。
@@ -18,6 +22,7 @@ npm --prefix frontend ci
 python -m backend.sync
 python -m backend.bis
 python -m backend.country
+python -m backend.profile_sync
 python -m backend.store --verify
 ```
 

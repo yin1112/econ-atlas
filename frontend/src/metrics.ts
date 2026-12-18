@@ -5,6 +5,7 @@ export type Metric = { indicator: string; title: string; note: string; source: s
   economy_only?: boolean; upstream_date?: string | null }
 export type Catalog = { regions: Region[]; indicators: Metric[]; refresh_required?:string[]; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
 export type Study = {
+  policy?: string; window?: string
   region: string; year: number; base: number; reference: string
   peers: string[]; metric?: string; start?: number; end?: number
 }
@@ -13,6 +14,7 @@ export type Series = Metric & { region: Region; synced_at: string | null; points
 const unscaled = (label: string) => ({ label, divisor: 1, digits: 2, color: '#3861ad' })
 
 export const display = {
+  '月': unscaled('月'),
   USD: { label: '万亿美元', divisor: 1e12, digits: 3, color: '#008774' },
   '%': { label: '%', divisor: 1, digits: 2, color: '#3861ad' },
   '人': { label: '百万人', divisor: 1e6, digits: 3, color: '#976221' },

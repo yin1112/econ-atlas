@@ -137,7 +137,28 @@ class Finance(Entry):
     policies: dict[str,Policy]
 
 
+class ProfileMetric(Entry):
+    feed: str
+    code: str
+    title: str
+    note: str
+    unit: str = "%"
+    frequency: Literal["A","Q"] = "A"
+
+    @property
+    def source(self):
+        if self.feed == "FISCAL":
+            return f"https://www.imf.org/external/datamapper/api/v1/{self.code}"
+        if self.feed == "BEA":
+            return f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={self.code}"
+        if self.frequency == "Q":
+            key = {"WS_DSR":"P","WS_SPP":"R"}[self.code]
+            return f"https://stats.bis.org/api/v1/data/{self.code}/Q..{key}?format=csv&startPeriod=2000"
+        return f"https://api.worldbank.org/v2/en/indicator/{self.code}?downloadformat=csv"
+
+
 class Catalog(Entry):
+    profile: dict[str,ProfileMetric] = Field(default_factory=dict, exclude=True)
     finance: Finance | None = Field(default=None,exclude=True)
     standard: dict[str,str] = Field(default_factory=dict, exclude=True)
     priorities: dict[str,int] = Field(default_factory=dict, exclude=True)
@@ -148,6 +169,9 @@ class Catalog(Entry):
 
     @model_validator(mode="after")
     def validate_links(self):
+        if self.profile and (set(self.profile) & (set(self.standard.values()) | set(self.finance.metrics))
+                             or any(m.feed not in self.priorities for m in self.profile.values())):
+            raise ValueError("画像指标冲突或缺少来源")
         if self.standard:
             codes = {i.indicator for i in self.indicators}
             if self.bis:

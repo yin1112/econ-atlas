@@ -2,6 +2,7 @@
 from collections import defaultdict
 from datetime import date, timedelta
 from functools import lru_cache
+from typing import Literal
 import re
 
 import duckdb
@@ -52,6 +53,8 @@ class StandardService:
     def __init__(self, db, config):
         self.catalog = config
         self.finance = config.finance
+        self.profile = config.profile
+        self.profile_stamps = {}
         self.loaded = set()
         self.ids = dict(config.standard)
         self.changed = False
@@ -88,12 +91,19 @@ class StandardService:
                 fields = rows.columns
                 for row in rows.fetchall():
                     candidate = dict(zip(fields,row))
+                    if candidate["origin"] == "profile":
+                        metric = self.profile[candidate["indicator"]]
+                        if (metric.code, metric.feed, metric.unit, metric.frequency) != (
+                                candidate["code"], candidate["source"], candidate["unit"], candidate["frequency"]):
+                            raise ValueError("画像口径与快照不符")
+                        self.profile_stamps[metric.feed] = candidate["synced_at"]
                     if candidate["origin"] == "country":
                         self.loaded.add(candidate["source"])
                     candidates[row[:3]].append(candidate)
         self.regions = {r.code:r for r in self.catalog.regions}
         self.metrics = {self.ids[i.indicator]:i for i in self.catalog.indicators}
         self.metrics.update(self.finance.metrics)
+        self.metrics.update(self.profile)
         if self.bis:
             self.metrics.update({self.ids[s.flow]:s for s in self.bis.series})
         self.index = {}
@@ -118,7 +128,7 @@ class StandardService:
                 self.index[k] = selected
                 continue
             selected = resolve(options)
-            if selected["frequency"] == "A" and selected["source"] != "WDI":
+            if selected["frequency"] == "A" and selected["source"] != "WDI" and ind not in self.profile:
                 selected["fallback"] = True
             self.index[k] = selected
 
@@ -134,6 +144,14 @@ class StandardService:
             raise HTTPException(409,"数据格式不符，请备份移走原库并重新同步")
         place = self.regions[economy]
         info = dict(metric.model_dump(),indicator=indicator,region=place,synced_at=self.stamps[freq])
+        if indicator in self.profile:
+            stamp = self.profile_stamps.get(metric.feed)
+            applies = freq == "A" and metric.feed not in ("FISCAL","BEA") or economy in self.bis.areas
+            status = "available" if stamp else "not_synced"
+            if stamp and metric.feed == "BEA" and economy != "USA":
+                status = "uncovered"
+            return dict(info, dataset=metric.feed, source=metric.source, source_code=metric.code,
+                        status=status if applies else "not_applicable", synced_at=stamp)
         if isinstance(metric,FinanceMetric):
             policy = self.finance.policies.get(economy)
             sources = policy.sources(indicator,metric) if policy else []
@@ -252,6 +270,19 @@ def install(app, db, config):
         result["metrics"] = [dict(s.model_dump(),indicator=k) for k,s in service.metrics.items()]
         return result
 
+    @router.get("/profile/{economy}/{year}")
+    def profile(economy: str, year: int, reference: str = "WLD",
+                window: Literal["5","10","all"] = "5",
+                policy: Literal["fixed","common","latest"] = "fixed"):
+        from .profile import build_profile
+        ordinal(str(year),"A")
+        if economy not in service.bis.areas or reference not in service.regions:
+            raise HTTPException(404,"未知经济体或参照")
+        result = build_profile(service,economy,year,reference,window,policy)
+        result["failed_feeds"] = sorted(feed for feed in {m.feed for m in service.profile.values()}
+                                        if db.with_suffix(f".{feed}.sync-failed").exists())
+        return result
+
     @router.get("/series")
     @router.get("/series/{indicator}/{economy}")
     def series(indicator: str, economy: str, frequency: str|None=None, start: str|None=None, end: str|None=None):
@@ -264,7 +295,7 @@ def install(app, db, config):
         batch = batch or current.get("batch")
         if not batch or info["synced_at"] is None:
             raise HTTPException(404,"无来源记录")
-        path = db if info["frequency"]=="A" else db.with_name("bis.duckdb")
+        path = db if info["frequency"]=="A" or indicator in service.profile else db.with_name("bis.duckdb")
         with duckdb.connect(str(path),read_only=True) as conn:
             result = conn.execute("""select s.* exclude(metadata_json),r.raw_value from standard.observations s
                 join raw.observations r using(batch,code,area,period)

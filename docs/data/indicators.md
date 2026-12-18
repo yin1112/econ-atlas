@@ -322,6 +322,108 @@ IMF MFS_MA，XDC 本币原值，不能跨币种比较金额。
 
 IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
 
+## 制造业增加值/GDP
+
+统一编码：`MANUFACTURING`。[NV.IND.MANF.ZS](https://api.worldbank.org/v2/en/indicator/NV.IND.MANF.ZS?downloadformat=csv) · A · %。
+
+已包含在工业中，不重复累计。
+
+## 服务业增加值/GDP
+
+统一编码：`SERVICES`。[NV.SRV.TOTL.ZS](https://api.worldbank.org/v2/en/indicator/NV.SRV.TOTL.ZS?downloadformat=csv) · A · %。
+
+现价产业结构，不表示实际增长贡献。
+
+## 居民消费/GDP
+
+统一编码：`CONSUMPTION`。[NE.CON.PRVT.ZS](https://api.worldbank.org/v2/en/indicator/NE.CON.PRVT.ZS?downloadformat=csv) · A · %。
+
+含为住户服务的非营利机构。
+
+## 政府最终消费/GDP
+
+统一编码：`PUBLIC_CONSUMPTION`。[NE.CON.GOVT.ZS](https://api.worldbank.org/v2/en/indicator/NE.CON.GOVT.ZS?downloadformat=csv) · A · %。
+
+不等于全部财政支出。
+
+## 资本形成/GDP
+
+统一编码：`CAPITAL`。[NE.GDI.TOTL.ZS](https://api.worldbank.org/v2/en/indicator/NE.GDI.TOTL.ZS?downloadformat=csv) · A · %。
+
+包含存货变动。
+
+## 出口/GDP
+
+统一编码：`EXPORTS`。[NE.EXP.GNFS.ZS](https://api.worldbank.org/v2/en/indicator/NE.EXP.GNFS.ZS?downloadformat=csv) · A · %。
+
+货物与服务。
+
+## 进口/GDP
+
+统一编码：`IMPORTS`。[NE.IMP.GNFS.ZS](https://api.worldbank.org/v2/en/indicator/NE.IMP.GNFS.ZS?downloadformat=csv) · A · %。
+
+货物与服务。
+
+## 65 岁及以上人口占比
+
+统一编码：`AGE65`。[SP.POP.65UP.TO.ZS](https://api.worldbank.org/v2/en/indicator/SP.POP.65UP.TO.ZS?downloadformat=csv) · A · %。
+
+分母为总人口。
+
+## 美国实际个人可支配收入
+
+统一编码：`DISPOSABLE`。[A067RX1A020NBEA](https://fred.stlouisfed.org/graph/fredgraph.csv?id=A067RX1A020NBEA) · A · 十亿链式美元。
+
+BEA 经 FRED 发布，年度总量，不是人均值。其他经济体尚未接入。
+
+## 私人非金融部门偿债比率
+
+统一编码：`DSR`。[WS_DSR](https://stats.bis.org/api/v1/data/WS_DSR/Q..P?format=csv&startPeriod=2000) · Q · %。
+
+还本付息占收入比重，非 GDP 占比。
+
+## 一般政府财政余额/GDP
+
+统一编码：`BALANCE`。[GGXCNL_NGDP](https://www.imf.org/external/datamapper/api/v1/GGXCNL_NGDP) · A · %。
+
+IMF DataMapper，正为盈余、负为赤字；实绩与估计状态未知，可能含预测。
+
+## 一般政府总债务/GDP
+
+统一编码：`GOV_DEBT`。[GGXWDG_NGDP](https://www.imf.org/external/datamapper/api/v1/GGXWDG_NGDP) · A · %。
+
+IMF DataMapper，实绩与估计状态未知，可能含预测。
+
+## 贸易开放度
+
+统一编码：`OPENNESS`。[NE.TRD.GNFS.ZS](https://api.worldbank.org/v2/en/indicator/NE.TRD.GNFS.ZS?downloadformat=csv) · A · %。
+
+货物与服务进出口总额/GDP，可超过 100%。
+
+## 经常账户余额/GDP
+
+统一编码：`CURRENT_ACCOUNT`。[BN.CAB.XOKA.GD.ZS](https://api.worldbank.org/v2/en/indicator/BN.CAB.XOKA.GD.ZS?downloadformat=csv) · A · %。
+
+还包含初次和二次收入。
+
+## 储备进口覆盖月数
+
+统一编码：`RESERVES`。[FI.RES.TOTL.MO](https://api.worldbank.org/v2/en/indicator/FI.RES.TOTL.MO?downloadformat=csv) · A · 月。
+
+含黄金的总储备相对月均进口支出，不等同外债偿付保证。
+
+## 银行不良贷款率
+
+统一编码：`NPL`。[FB.AST.NPER.ZS](https://api.worldbank.org/v2/en/indicator/FB.AST.NPER.ZS?downloadformat=csv) · A · %。
+
+不良贷款占贷款总额比重，认定标准因国而异。
+
+## 实际住宅价格指数
+
+统一编码：`HOUSE_INDEX`。[WS_SPP](https://stats.bis.org/api/v1/data/WS_SPP/Q..R?format=csv&startPeriod=2000) · Q · 指数。
+
+BIS 选定住宅价格系列，2010=100，地域与房型覆盖因国而异。
+
 ## 国别金融来源
 
 仅在相同指标内按下列顺序取值。参考机构不代表直接接入。

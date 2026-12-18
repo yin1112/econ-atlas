@@ -23,7 +23,25 @@ standard:
   FD.AST.PRVT.GD.ZS: BANK_PRIVATE_CREDIT_GDP
   WS_TC: PRIVATE_NFC_CREDIT_GDP
   WS_CBPOL: POLICY_RATE
-priorities: {WDI: 10, BIS: 10, PBOC: 10, NBS: 20, IMF_MA: 10, IMF_IR: 10}
+priorities: {WDI: 10, BIS: 10, PBOC: 10, NBS: 20, IMF_MA: 10, IMF_IR: 10, STRUCTURE: 10, AGE: 10, BEA: 10, DSR: 10, FISCAL: 10, EXTERNAL: 10, BANK: 10, HOUSING: 10}
+profile:
+  MANUFACTURING: {feed: STRUCTURE, code: NV.IND.MANF.ZS, title: 制造业增加值/GDP, note: 已包含在工业中，不重复累计。}
+  SERVICES: {feed: STRUCTURE, code: NV.SRV.TOTL.ZS, title: 服务业增加值/GDP, note: 现价产业结构，不表示实际增长贡献。}
+  CONSUMPTION: {feed: STRUCTURE, code: NE.CON.PRVT.ZS, title: 居民消费/GDP, note: 含为住户服务的非营利机构。}
+  PUBLIC_CONSUMPTION: {feed: STRUCTURE, code: NE.CON.GOVT.ZS, title: 政府最终消费/GDP, note: 不等于全部财政支出。}
+  CAPITAL: {feed: STRUCTURE, code: NE.GDI.TOTL.ZS, title: 资本形成/GDP, note: 包含存货变动。}
+  EXPORTS: {feed: STRUCTURE, code: NE.EXP.GNFS.ZS, title: 出口/GDP, note: 货物与服务。}
+  IMPORTS: {feed: STRUCTURE, code: NE.IMP.GNFS.ZS, title: 进口/GDP, note: 货物与服务。}
+  AGE65: {feed: AGE, code: SP.POP.65UP.TO.ZS, title: 65 岁及以上人口占比, note: 分母为总人口。}
+  DISPOSABLE: {feed: BEA, code: A067RX1A020NBEA, title: 美国实际个人可支配收入, unit: 十亿链式美元, note: BEA 经 FRED 发布，年度总量，不是人均值。其他经济体尚未接入。}
+  DSR: {feed: DSR, code: WS_DSR, frequency: Q, title: 私人非金融部门偿债比率, note: 还本付息占收入比重，非 GDP 占比。}
+  BALANCE: {feed: FISCAL, code: GGXCNL_NGDP, title: 一般政府财政余额/GDP, note: IMF DataMapper，正为盈余、负为赤字；实绩与估计状态未知，可能含预测。}
+  GOV_DEBT: {feed: FISCAL, code: GGXWDG_NGDP, title: 一般政府总债务/GDP, note: IMF DataMapper，实绩与估计状态未知，可能含预测。}
+  OPENNESS: {feed: EXTERNAL, code: NE.TRD.GNFS.ZS, title: 贸易开放度, note: 货物与服务进出口总额/GDP，可超过 100%。}
+  CURRENT_ACCOUNT: {feed: EXTERNAL, code: BN.CAB.XOKA.GD.ZS, title: 经常账户余额/GDP, note: 还包含初次和二次收入。}
+  RESERVES: {feed: EXTERNAL, code: FI.RES.TOTL.MO, title: 储备进口覆盖月数, unit: 月, note: 含黄金的总储备相对月均进口支出，不等同外债偿付保证。}
+  NPL: {feed: BANK, code: FB.AST.NPER.ZS, title: 银行不良贷款率, note: 不良贷款占贷款总额比重，认定标准因国而异。}
+  HOUSE_INDEX: {feed: HOUSING, code: WS_SPP, frequency: Q, unit: 指数, title: 实际住宅价格指数, note: BIS 选定住宅价格系列，2010=100，地域与房型覆盖因国而异。}
 finance:
   feeds:
     PBOC: https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml

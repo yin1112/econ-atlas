@@ -16,6 +16,7 @@ const sample: Record<string, [string, number, number | null]> = {
   'BANK_PRIVATE_CREDIT_GDP':['银行对私人部门信贷占 GDP 比重',130,124],
 }
 test.beforeEach(async ({page}) => {
+  await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{groups:[],covered:0,total:0}}))
   await page.route('**/api/v2/analysis/**',r=>{
     const [economy,y] = r.request().url().split('/').slice(-4)
     return r.fulfill({json:{synced_at:'2026-01-01',world:50,five:y==='2025'?3.89:null,
@@ -36,6 +37,56 @@ test.beforeEach(async ({page}) => {
       points,synced_at:'2026-01-01'}})
   })
   await page.goto('/')
+})
+
+test('画像证据可独立重试，移动端保留地区年份',async ({page})=>{
+  await page.setViewportSize({width:375,height:812})
+  await page.route('**/api/v2/profile/**',r=>r.abort(),{times:1})
+  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.getByRole('button',{name:'重试画像'}).click({timeout:3000})
+  await expect(page.getByText('核心覆盖 0 / 0')).toBeVisible()
+  await expect(page.getByLabel('研究年份')).toHaveValue('2024')
+  await expect(page.getByLabel('研究对象')).toHaveValue('CHN')
+})
+
+test('窄屏核对财政变化与来源，刷新失败保留已验证读数', async ({page})=>{
+  await page.setViewportSize({width:375,height:812})
+  const item={id:'GOV_DEBT',title:'一般政府总债务/GDP',period:'2024',unit:'%',value:48,
+    before:50,change:-2,changeUnit:'个百分点',history:[],inputs:[{indicator:'GOV_DEBT',
+      source:'FISCAL',economy:'CHN',period:'2024',value:48,batch:'v1'}]}
+  await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{covered:1,total:24,
+    failed_feeds:['FISCAL'],groups:[{title:'政府财政',items:[item],extra:[]}]}}))
+  await page.getByRole('button',{name:'经济体画像'}).click()
+  const board=page.locator('.board')
+  await expect(board).toContainText('FISCAL 刷新失败')
+  await board.getByText('政府财政',{exact:false}).first().click()
+  await board.getByRole('button',{name:/一般政府总债务/}).click()
+  await expect(page.getByRole('dialog')).toContainText('-2.00 个百分点')
+  await expect(page.getByRole('dialog').getByRole('link')).toHaveAttribute('href',/CHN\/2024\?batch=v1/)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test('切换经济体后丢弃旧响应，住房与银行缺口分开显示',async ({page})=>{
+  let resume!:()=>void
+  const pending=new Promise<void>(resolve=>{resume=resolve})
+  await page.route('**/api/v2/profile/**',async r=>{
+    const old=r.request().url().includes('/CHN/')
+    if(old) await pending
+    const missing={id:'NPL',title:'银行不良贷款率',period:'2024',status:'missing',value:null}
+    const price={id:'HOUSE_INDEX',title:'实际住宅价格同比',period:'2024-Q4',value:-5,unit:'%'}
+    await r.fulfill({json:{covered:old?24:23,total:24,groups:[{title:'金融稳定与资产',items:[missing,price],extra:[]}]}})
+  })
+  const start=page.waitForRequest('**/api/v2/profile/CHN/**')
+  await page.getByRole('button',{name:'经济体画像'}).click()
+  await start
+  await page.getByLabel('研究对象').selectOption('USA')
+  const board=page.locator('.board')
+  await expect(board).toContainText('核心覆盖 23 / 24')
+  resume()
+  await board.locator('summary').filter({hasText:'证据缺口'}).click()
+  await expect(board).toContainText('银行不良贷款率 · 当期缺值')
+  await expect(board).toContainText('2024-Q4 -5.00 %')
+  await expect(board).toContainText('核心覆盖 23 / 24')
 })
 
 test('画像标明实际补位来源和时期，计算使用服务结果',async ({page})=>{

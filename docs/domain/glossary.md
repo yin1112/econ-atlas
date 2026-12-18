@@ -6,6 +6,9 @@
 | 区域 | Regional aggregate | 数据来源按特定范围汇总的一组经济体，例如东亚与太平洋。 |
 | 经济体 | Economy | 数据来源单独统计的经济单元。只有明确讨论国家时才用“国家”。 |
 | 指标 | Indicator | 按确定口径衡量某种经济现象的度量。 |
+| 贸易开放度 | Trade openness | 货物与服务进出口总和相对 GDP 的比重。 |
+| 偿债比率 | Debt service ratio | 本息支出相对收入的比例。 |
+| 历史分位 | Historical percentile | 当前值在有效历史样本中的相对位置，平局取中位秩。 |
 | 统计口径 | Measurement basis | 决定数值含义的条件，例如价格基准、币种和统计频率。 |
 | 数据来源 | Data source | 发布统计序列的机构或数据集，可通过来源链接追溯。 |
 | 年度观测 | Annual observation | 某地区某指标在一个统计年度的记录。 |
