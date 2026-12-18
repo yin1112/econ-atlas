@@ -1,0 +1,9 @@
+indicator: NY.GDP.MKTP.CD
+title: 国内生产总值（现价美元）
+unit: USD
+source: https://data.worldbank.org/indicator/NY.GDP.MKTP.CD
+note: 按当年价格和汇率折算，数值变化受物价和汇率影响，不代表实际经济增速。
+regions:
+  - {code: WLD, name: 世界}
+  - {code: EAS, name: 东亚与太平洋, parent: WLD, note: 世界银行区域口径，含所有收入组}
+  - {code: CHN, name: 中国, parent: EAS}

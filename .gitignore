@@ -1,0 +1,11 @@
+.superpowers/
+__pycache__/
+.pytest_cache/
+data/
+!docs/data/
+node_modules/
+dist/
+site/
+test-results/
+playwright-report/
+.env
