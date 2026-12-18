@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Trend from './Trend.vue'
+import { display, formatValue, type Point, type Unit } from './metrics'
 
 type Region = { code: string; name: string; note?: string; parent?: string }
-type Catalog = { regions: Region[]; indicator: string; title: string; note: string; source: string }
-type Series = { region: Region; synced_at: string; points: {year: number; value: number | null}[] }
+type Metric = { indicator: string; title: string; note: string; source: string; unit: Unit }
+type Catalog = { regions: Region[]; indicators: Metric[]; legacy: boolean }
+type Series = Metric & { region: Region; synced_at: string | null; points: Point[] }
 const catalog = ref<Catalog>()
 const selected = ref('WLD')
-const series = ref<Series>()
+const series = ref<Series[]>()
 const failed = ref(false)
-const reverse = computed(() => series.value?.points.slice().reverse() ?? [])
-const latest = computed(() => reverse.value.find(p => p.value !== null))
-const trillions = (amount: number | null) => amount === null ? '—' : (amount / 1e12).toFixed(3)
+const years = computed(() => Array.from(new Set(
+  series.value?.flatMap(s => s.points.map(p => p.year))
+)).sort((a, b) => a - b))
+const columns = computed(() => (series.value ?? []).map(s => {
+  const values = new Map(s.points.map(p => [p.year, p.value]))
+  const points = years.value.map(year => ({ year, value: values.get(year) ?? null }))
+  return { ...s, points, values, latest: points.findLast(p => p.value !== null) }
+}))
 let active: AbortController | undefined
 
 async function load(code: string) {
@@ -29,7 +36,8 @@ async function load(code: string) {
   try {
     const info: Catalog = catalog.value ?? await get('regions')
     catalog.value = info
-    const data = await get(`series/${info.indicator}/${code}`)
+    const data: Series[] = await Promise.all(info.indicators.map(i => get(`series/${i.indicator}/${code}`)))
+    if (data.some(s => s.synced_at !== data[0].synced_at)) throw new Error('数据快照不一致')
     if (active === request) series.value = data
   } catch {
     if (active === request) failed.value = true
@@ -51,7 +59,7 @@ load('WLD')
   </header>
   <main class="wrap">
     <div class="intro">
-      <div><small>经济规模 &nbsp; / &nbsp; GDP</small><h1>{{ catalog?.title ?? '国内生产总值' }}</h1></div>
+      <div><small>年度指标 &nbsp; / &nbsp; GDP</small><h1>经济规模与增长</h1></div>
       <nav aria-label="地区层级">
         <template v-for="r in catalog?.regions" :key="r.code">
           <span v-if="r.parent" aria-hidden="true">›</span>
@@ -61,34 +69,41 @@ load('WLD')
     </div>
     <section v-if="failed" role="alert">无法访问数据服务。<button @click="load(selected)">重试</button></section>
     <section v-else-if="!series" role="status">正在加载年度数据…</section>
-    <section v-else-if="!latest">尚无数据。请停止后端，在项目根目录运行 <code>python -m backend.sync</code> 后重启。</section>
+    <section v-else-if="!years.length">尚无数据。请停止后端，在项目根目录运行 <code>python -m backend.sync</code> 后重启。</section>
     <template v-else-if="catalog">
+      <aside v-if="catalog.legacy">当前为旧版快照，仅可查询现价 GDP。请停止后端，备份后运行 <code>python -m backend.sync</code> 并重启、刷新页面。</aside>
+      <p v-if="series[0].region.note">{{ series[0].region.note }}</p>
       <div class="panels">
-        <section class="plot">
+        <section v-for="s in columns" :key="s.indicator" class="plot">
           <div class="meta">
-            <h2>{{ series.region.name }} <small>{{ series.region.code }}</small></h2>
-            <span>数据截至 {{ latest.year }} 年</span>
+            <h2>{{ s.title }} <small>{{ s.region.name }}</small></h2>
+            <span v-if="s.latest">数据截至 {{ s.latest.year }} 年</span>
           </div>
-          <p v-if="series.region.note">{{ series.region.note }}</p>
-          <div class="value">{{ trillions(latest.value) }} <span>万亿美元</span></div>
-          <Trend :points="series.points" />
-        </section>
-        <section class="years">
-          <h2>年度数据</h2>
-          <div class="scroll" tabindex="0">
-            <table aria-label="GDP 年度数据">
-              <thead><tr><th>年份</th><th>万亿美元</th></tr></thead>
-              <tbody><tr v-for="p in reverse" :key="p.year">
-                <td>{{ p.year }}</td><td>{{ trillions(p.value) }}</td>
-              </tr></tbody>
-            </table>
+          <div class="value" :style="{color: display[s.unit].color}">
+            {{ formatValue(s.latest?.value ?? null, s.unit) }} <span>{{ display[s.unit].label }}</span>
           </div>
+          <Trend :points="s.points" :unit="s.unit" :title="s.title" />
+          <p>{{ s.note }}</p>
+          <a :href="s.source" target="_blank" rel="noopener">世界银行 · {{ s.indicator }} ↗</a>
         </section>
       </div>
-      <aside><b>指标解读</b> {{ catalog.note }} 缺失值以「—」表示，图中不连线。</aside>
-      <footer>
-        <a :href="catalog.source" target="_blank" rel="noopener">世界银行 · {{ catalog.indicator }} ↗</a>
-        <span>最近同步：{{ new Date(series.synced_at).toLocaleString('zh-CN') }}</span>
+      <section class="years">
+        <h2>年度数据对照 <small>{{ series[0].region.name }}</small></h2>
+        <p>各指标截止年可能不同，请按同一行比较。缺失值以「—」表示，图中不连线。</p>
+        <div class="scroll" tabindex="0">
+          <table aria-label="GDP 年度数据">
+            <thead><tr><th>年份</th>
+              <th v-for="s in columns" :key="s.indicator">{{ s.unit === 'USD' ? '现价 GDP' : s.title }}（{{ display[s.unit].label }}）</th>
+            </tr></thead>
+            <tbody><tr v-for="year in years.slice().reverse()" :key="year">
+              <td>{{ year }}</td>
+              <td v-for="s in columns" :key="s.indicator">{{ formatValue(s.values.get(year) ?? null, s.unit) }}{{ s.unit === '%' && s.values.get(year) != null ? '%' : '' }}</td>
+            </tr></tbody>
+          </table>
+        </div>
+      </section>
+      <footer v-if="series[0].synced_at">
+        <span>最近同步：{{ new Date(series[0].synced_at).toLocaleString('zh-CN') }}</span>
       </footer>
     </template>
   </main>

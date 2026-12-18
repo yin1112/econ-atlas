@@ -6,20 +6,40 @@ const regions = [
   { code: 'EAS', name: '东亚与太平洋', parent: 'WLD' },
   { code: 'CHN', name: '中国', parent: 'EAS' },
 ]
-const catalog = { regions, indicator: 'NY.GDP.MKTP.CD', title: '国内生产总值（现价美元）',
+const amount = { indicator: 'NY.GDP.MKTP.CD', title: '国内生产总值（现价美元）',
   source: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.CD', unit: 'USD' }
-function series(code: string) {
+const growth = { indicator: 'NY.GDP.MKTP.KD.ZG', title: '实际 GDP 增速', unit: '%',
+  source: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG' }
+const catalog = { regions, indicators: [amount, growth] }
+function series(code: string, rate = false) {
   const index = regions.findIndex(r => r.code === code)
-  return { ...catalog, region: regions[index], synced_at: '2026-12-01T00:00:00Z',
+  return { ...(rate ? growth : amount), region: regions[index], synced_at: '2026-12-01T00:00:00Z',
+    ... (rate ? { points: [{ year: 2022, value: 0 }, { year: 2024, value: -1.25 }] } : {
     points: [1, null, 3 - index, null].map((n, i) => ({
       year: 2023 + i, value: n === null ? null : n * 1e12,
-    })) }
+    })) }) }
 }
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/regions', route => route.fulfill({ json: catalog }))
   await page.route('**/api/series/**', route =>
-    route.fulfill({ json: series(route.request().url().slice(-3)) }))
+    route.fulfill({ json: series(route.request().url().slice(-3), route.request().url().includes(growth.indicator)) }))
+})
+
+test('不同截止年按年份对齐，负增长和零保留', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('main svg')).toHaveCount(2)
+  await expect(page.getByText('数据截至 2024 年')).toBeVisible()
+  for (const cells of [['2025', '3.000', '—'], ['2024', '—', '-1.25%'], ['2022', '—', '0.00%']]) {
+    await expect(page.getByRole('row').filter({ hasText: cells[0] }).locator('td')).toHaveText(cells)
+  }
+})
+
+test('旧快照仍显示金额并提示升级', async ({ page }) => {
+  await page.route('**/api/regions', route => route.fulfill({ json: { regions, indicators: [amount], legacy: true } }))
+  await page.goto('/')
+  await expect(page.locator('table')).toContainText('3.000')
+  await expect(page.getByText('python -m backend.sync')).toBeVisible()
 })
 
 test('逐级切换，图表与表格共用序列，缺失不是零', async ({ page }) => {

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import duckdb
@@ -7,35 +8,45 @@ from .catalog import DB, Catalog, load_catalog
 
 
 def create_app(db: Path) -> FastAPI:
-    app = FastAPI(title="Econ Atlas", version="0.1.0")
-    catalog = load_catalog()
+    app = FastAPI(title="Econ Atlas", version="0.2.0")
+    legacy = False
     if db.exists():
         with duckdb.connect(str(db), read_only=True) as conn:
             # Keep labels and units paired with the snapshot until the next sync.
-            catalog = Catalog.model_validate_json(conn.sql("select catalog_json from indicator").fetchone()[0])
+            raw = json.loads(conn.sql("select catalog_json from indicator").fetchone()[0])
+            legacy = "indicators" not in raw
+            if legacy:
+                raw = {"regions": raw.pop("regions"), "indicators": [raw]}
+            catalog = Catalog.model_validate(raw)
+    else:
+        catalog = load_catalog()
 
     @app.get("/api/health")
     def health():
         return {"status": "ok"}
 
     @app.get("/api/regions")
-    def regions() -> Catalog:
-        return catalog
+    def regions():
+        return {**catalog.model_dump(), "legacy": legacy}
 
     @app.get("/api/series/{indicator}/{region}")
     def series(indicator: str, region: str):
         place = next((r for r in catalog.regions if r.code == region), None)
-        if not place or indicator != catalog.indicator:
+        metric = next((i for i in catalog.indicators if i.indicator == indicator), None)
+        if not place or not metric:
             raise HTTPException(404, "未知指标或地区")
         points, synced_at = [], None
         if db.exists():
             with duckdb.connect(str(db), read_only=True) as conn:
                 synced_at = conn.sql("select synced_at from refresh").fetchone()[0]
-                rows = conn.execute(
-                    "select year, amount from observations where region = ? order by year",
-                    [region]).fetchall()
+                query = "select year, amount from observations where region = ?"
+                params = [region]
+                if not legacy:
+                    query += " and indicator = ?"
+                    params.append(indicator)
+                rows = conn.execute(query + " order by year", params).fetchall()
                 points = [{"year": year, "value": value} for year, value in rows]
-        return {**catalog.model_dump(exclude={"regions"}), "region": place,
+        return {**metric.model_dump(), "region": place,
                 "synced_at": synced_at, "points": points}
 
     return app

@@ -18,18 +18,30 @@ class Region(Entry):
     note: str | None = None
 
 
-class Catalog(Entry):
+class Indicator(Entry):
     indicator: str = Field(pattern=r"^[A-Z0-9.]+$")
     title: str
-    unit: str = Field(pattern=r"^USD$")
+    unit: str
     source: str
     note: str
+
+    @model_validator(mode="after")
+    def validate_metric(self):
+        if {"NY.GDP.MKTP.CD": "USD", "NY.GDP.MKTP.KD.ZG": "%"}.get(self.indicator) != self.unit:
+            raise ValueError("指标与单位不一致")
+        if self.source != f"https://data.worldbank.org/indicator/{self.indicator}":
+            raise ValueError("来源与指标不一致")
+        return self
+
+
+class Catalog(Entry):
+    indicators: list[Indicator] = Field(min_length=1)
     regions: list[Region] = Field(min_length=1)
 
     @model_validator(mode="after")
     def validate_links(self):
-        if self.source != f"https://data.worldbank.org/indicator/{self.indicator}":
-            raise ValueError("来源与指标不一致")
+        if len({i.indicator for i in self.indicators}) != len(self.indicators):
+            raise ValueError("重复指标")
         if self.regions[0].code != "WLD" or self.regions[0].parent is not None:
             raise ValueError("根节点必须是世界")
         seen = set()

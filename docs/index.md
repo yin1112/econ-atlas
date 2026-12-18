@@ -1,14 +1,21 @@
 # 经济图谱
 
-**研究问题：从世界到一个国家，经济规模怎样变化？**
+Econ Atlas 帮助个人研究者查询经济数据，围绕研究问题核对证据。
 
-打开[研究界面](http://127.0.0.1:5173)，依次切换世界、东亚与太平洋和中国。悬停折线查看年份，右侧表格可查缺失年份。比较地区时使用相同年份；区域已包含成员，不能将三条序列相加。
+- **从数据出发**：在[指标字典](data/indicators.md)核对单位和来源，再进入本地应用查数。
+- **从问题出发**：在[研究场景清单](scenarios/index.md)选择问题，查看分析步骤和当前缺少的证据。
 
-例如：某国现价美元 GDP 下降，可能与本币贬值有关。判断实际产出变化还要看不变价指标。
+## 从世界到一个国家，经济规模怎样变化？
+
+打开[研究界面](http://127.0.0.1:5173)，依次切换世界、东亚与太平洋和中国。分别查看现价美元 GDP 和实际增速，在下方表格按同一年对照。比较地区时使用相同年份；区域已包含成员，不能将三条序列相加。
+
+先按 [SC-001](scenarios/economic-scale.md) 描述现价美元规模。若发现规模下降，转到 [SC-002](scenarios/economic-growth.md) 了解如何判断实际产出变化；若关心平均每人的变化，参阅 [SC-003](scenarios/per-capita-output.md)。
 
 ## 查阅
 
+- [产品愿景](product/vision.md) · [能力地图](product/capabilities.md) · [信息架构](product/navigation.md)：了解产品定位、现有能力和规划入口。
+- [领域模型](domain/index.md)：从基础领域进入宏观经济、国际经济、货币与金融、财政，查阅 16 个主题的概念、案例与规则。
 - [指标字典](data/indicators.md)：来源、单位、统计口径。
 - [操作手册](operations.md)：同步、恢复、更新字典。
 - [总体设计](architecture/overview.md)及[架构决策](architecture/decisions/001-snapshot.md)：产品范围和技术取舍。
-- [首版迭代记录](superpowers/plans/2026-12-18-v0.1.md)：验收条件、任务和结果。
+- [v0.2 规格](superpowers/specs/2026-12-18-v0.2-design.md)与[实施记录](superpowers/plans/2026-12-18-v0.2.md)：验收条件、任务和结果。

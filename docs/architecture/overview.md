@@ -21,6 +21,10 @@
 - `catalog/`：YAML 定义指标与地区。首个指标 `NY.GDP.MKTP.CD`，地区 `WLD`、`EAS`、`CHN`。直接使用世界银行官方汇总，避免区域和成员重复计算。
 - `data/`：DuckDB 保存地区、指标、年度观测和同步记录。数据库文件不入 Git。手动同步从 2000 年至当前年，缺失保留为空。校验地区、年份、唯一键和数值后事务更新；失败保留上次可用数据。本地首版先停止后端再执行写入，避免跨进程写锁冲突。
 
+## v0.2：规模与实际增长
+
+沿用离线快照和只读服务。按[多指标决策](decisions/002-multi-indicator.md)引入实际 GDP 增速，通过双图和同期表回答[研究问题](../scenarios/economic-growth.md)。验收范围见[版本规格](../superpowers/specs/2026-12-18-v0.2-design.md)。
+
 ## 文档与迭代
 
 中文 Markdown 与代码同仓，MkDocs Material 构建可搜索文档。README 提供启动入口；ROADMAP 记录版本目标；CHANGELOG 记录已交付变化。`docs/` 维护产品范围、架构、指标解读和运维手册。重要技术取舍追加 ADR，旧决策标注替代关系。指标字典由 `catalog/` 生成，禁止手写重复口径。

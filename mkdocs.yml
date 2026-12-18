@@ -15,10 +15,49 @@ validation:
     absolute_links: warn
 nav:
   - 首页: index.md
+  - 产品设计:
+      - 产品愿景与定位: product/vision.md
+      - 产品能力地图: product/capabilities.md
+      - 产品信息架构: product/navigation.md
+  - 业务场景:
+      - 研究场景清单: scenarios/index.md
+      - SC-001 经济规模: scenarios/economic-scale.md
+      - SC-002 实际增长: scenarios/economic-growth.md
+      - SC-003 人均产出: scenarios/per-capita-output.md
+  - 领域模型:
+      - 领域全景: domain/index.md
+      - 统一术语: domain/glossary.md
+      - 基础领域:
+          - 地区与经济体: domain/geography.md
+          - 经济指标: domain/indicator.md
+          - 时间序列: domain/observation.md
+          - 数据来源: domain/source.md
+      - 宏观经济:
+          - 国民经济核算: domain/macro/accounts.md
+          - 经济增长: domain/macro/growth.md
+          - 物价与通货膨胀: domain/macro/prices.md
+          - 就业与失业: domain/macro/labour.md
+      - 国际经济:
+          - 国际贸易: domain/international/trade.md
+          - 国际收支: domain/international/payments.md
+          - 汇率: domain/international/exchange.md
+      - 货币与金融:
+          - 货币供应: domain/finance/money.md
+          - 利率: domain/finance/rates.md
+          - 信贷: domain/finance/credit.md
+      - 财政:
+          - 财政收入与支出: domain/fiscal/balance.md
+          - 政府债务: domain/fiscal/debt.md
+      - 业务规则: domain/business-rules.md
   - 指标字典: data/indicators.md
   - 操作手册: operations.md
   - 总体设计: architecture/overview.md
-  - 架构决策: architecture/decisions/001-snapshot.md
-  - 迭代记录: superpowers/plans/2026-12-18-v0.1.md
+  - 架构决策:
+      - 001 本地快照: architecture/decisions/001-snapshot.md
+      - 002 多指标快照: architecture/decisions/002-multi-indicator.md
+  - 迭代记录:
+      - v0.1 实施: superpowers/plans/2026-12-18-v0.1.md
+      - v0.2 规格: superpowers/specs/2026-12-18-v0.2-design.md
+      - v0.2 实施: superpowers/plans/2026-12-18-v0.2.md
 markdown_extensions:
   - pymdownx.tasklist
