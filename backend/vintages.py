@@ -36,7 +36,7 @@ def freeze(mode, as_of, batches, policy):
     if mode not in ("latest","as_of") or (mode=="as_of") != (as_of is not None):
         raise ValueError("历史查询须同时指定 mode=as_of 与 as_of")
     if as_of is not None:
-        if not as_of.utcoffset() and as_of.tzinfo is None:
+        if as_of.utcoffset() is None:
             raise ValueError("截止时点需要时区")
         as_of = as_of.astimezone(UTC)
     return Snapshot(mode,as_of,digest([mode,as_of,batches,policy]))
@@ -72,9 +72,12 @@ def save_releases(db, rows, content, url):
             select * from raw.releases join raw.files using(batch) join standard.series using(series_id)
         """)
         conn.execute("insert into raw.files values (?,?,now()) on conflict do nothing",[sha,url])
+        periods = defaultdict(set)
         for row in rows:
             basis = {k:row[k] for k in ("indicator","economy","frequency","unit","basis")}
             sid = digest(basis)
+            if row.get("full_series"):
+                periods[sid,row["source"]].add(row["period"])
             if (not re.fullmatch({"M":r"\d{4}-(0[1-9]|1[0-2])","Q":r"\d{4}-Q[1-4]","A":r"\d{4}"}[row["frequency"]],row["period"])
                     or (row["value"] is not None and not math.isfinite(row["value"]))):
                 raise ValueError("发布时期或值无效")
@@ -88,6 +91,10 @@ def save_releases(db, rows, content, url):
                     raise ValueError("同一发布版本内容冲突")
                 continue
             conn.execute("insert into raw.releases values (?,?,?,?,?,?)",[*key,sha,json.dumps(row)])
+        for (sid,source),seen in periods.items():
+            prior = conn.execute("select distinct period from raw.releases where series_id=? and source=?",[sid,source]).fetchall()
+            if {p for p, in prior}-seen:
+                raise ValueError("已覆盖时期丢失")
         conn.commit()
 
 

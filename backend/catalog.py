@@ -158,6 +158,7 @@ class ProfileMetric(Entry):
 
 
 class Catalog(Entry):
+    cycle: dict = Field(default_factory=dict,exclude=True)
     profile: dict[str,ProfileMetric] = Field(default_factory=dict, exclude=True)
     finance: Finance | None = Field(default=None,exclude=True)
     standard: dict[str,str] = Field(default_factory=dict, exclude=True)

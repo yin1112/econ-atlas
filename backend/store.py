@@ -182,6 +182,8 @@ if __name__ == "__main__":
     parser.add_argument("--verify",action="store_true")
     args = parser.parse_args()
     if args.verify:
+        from .cycle_sync import verify_releases
+        print("发布档案",verify_releases(DB),"份原件回放一致")
         for path in (DB,DB.with_name("bis.duckdb")):
             if path.exists():
                 print(path,verify(path),"份原件回放一致")

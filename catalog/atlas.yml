@@ -1,3 +1,22 @@
+cycle:
+  core:
+    GDP_REAL_Q: {title: 季度实际 GDP, unit: 不变价本币, frequency: Q, code: QNEA, adjustment: NSA, key: B1GQ.Q.NSA.XDC.Q}
+    CPI_YOY_M: {title: 月度居民消费价格同比, unit: "%", frequency: M, code: CPI, adjustment: NSA, key: CPI._T.YOY_PCH_PA_PT.M}
+  usa:
+    AMTMNO: {title: 制造业新订单, unit: 百万美元, frequency: M}
+    HOUST: {title: 新屋开工折年率, unit: 千套, frequency: M}
+    INDPRO: {title: 工业生产, unit: 指数, frequency: M}
+    PCECC96: {title: 实际个人消费支出折年率, unit: 十亿链式美元, frequency: Q}
+    UNRATE: {title: 失业率, unit: "%", frequency: M}
+    CPILFESL: {title: 核心 CPI, unit: 指数, frequency: M}
+    ISRATIO: {title: 工商业库存销售比, unit: 比率, frequency: M}
+    RRSFS: {title: 实际零售销售, unit: 百万不变价美元, frequency: M}
+    M2SL: {title: M2 余额, unit: 十亿美元, frequency: M}
+    USSTHPI: {title: 全交易住房价格, unit: 指数, frequency: Q, adjustment: NSA}
+  groups:
+    LEI: {AMTMNO: 0.5, HOUST: 0.5}
+    CEI: {INDPRO: 0.5, PCECC96: 0.5}
+    LAG: {UNRATE: 0.5, CPILFESL: 0.5}
 standard:
   NY.GDP.MKTP.CD: GDP_CURRENT_USD
   NY.GDP.MKTP.KD.ZG: GDP_REAL_GROWTH

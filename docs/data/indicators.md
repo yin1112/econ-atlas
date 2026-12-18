@@ -322,6 +322,54 @@ IMF MFS_MA，XDC 本币原值，不能跨币种比较金额。
 
 IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
 
+## 季度实际 GDP（周期）
+
+`GDP_REAL_Q` · IMF · Q · 不变价本币 · NSA。见[发布档案](cycle-sources.md)。
+
+## 月度居民消费价格同比（周期）
+
+`CPI_YOY_M` · IMF · M · % · NSA。见[发布档案](cycle-sources.md)。
+
+## 制造业新订单（周期）
+
+`AMTMNO` · FRED · 美国 · M · 百万美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 新屋开工折年率（周期）
+
+`HOUST` · FRED · 美国 · M · 千套 · SA。见[发布档案](cycle-sources.md)。
+
+## 工业生产（周期）
+
+`INDPRO` · FRED · 美国 · M · 指数 · SA。见[发布档案](cycle-sources.md)。
+
+## 实际个人消费支出折年率（周期）
+
+`PCECC96` · FRED · 美国 · Q · 十亿链式美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 失业率（周期）
+
+`UNRATE` · FRED · 美国 · M · % · SA。见[发布档案](cycle-sources.md)。
+
+## 核心 CPI（周期）
+
+`CPILFESL` · FRED · 美国 · M · 指数 · SA。见[发布档案](cycle-sources.md)。
+
+## 工商业库存销售比（周期）
+
+`ISRATIO` · FRED · 美国 · M · 比率 · SA。见[发布档案](cycle-sources.md)。
+
+## 实际零售销售（周期）
+
+`RRSFS` · FRED · 美国 · M · 百万不变价美元 · SA。见[发布档案](cycle-sources.md)。
+
+## M2 余额（周期）
+
+`M2SL` · FRED · 美国 · M · 十亿美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 全交易住房价格（周期）
+
+`USSTHPI` · FRED · 美国 · Q · 指数 · NSA。见[发布档案](cycle-sources.md)。
+
 ## 制造业增加值/GDP
 
 统一编码：`MANUFACTURING`。[NV.IND.MANF.ZS](https://api.worldbank.org/v2/en/indicator/NV.IND.MANF.ZS?downloadformat=csv) · A · %。

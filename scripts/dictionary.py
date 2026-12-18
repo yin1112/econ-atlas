@@ -28,6 +28,10 @@ def render(catalog: Catalog) -> str:
     for key,m in catalog.finance.metrics.items():
         sources = "、".join(f"[{s}]({catalog.finance.feeds[s]})" for s in sorted(m.feeds()))
         lines.extend([f"## {m.title}", "", f"统一编码：`{key}`。来源：{sources}。年度 · {m.unit}。", "", m.note, ""])
+    for family,agency in [("core","IMF"),("usa","FRED · 美国")]:
+        for key,m in catalog.cycle[family].items():
+            lines.extend([f"## {m['title']}（周期）","",
+                          f"`{key}` · {agency} · {m['frequency']} · {m['unit']} · {m.get('adjustment','SA')}。见[发布档案](cycle-sources.md)。",""])
     for key,m in catalog.profile.items():
         lines.extend([f"## {m.title}", "", f"统一编码：`{key}`。[{m.code}]({m.source}) · {m.frequency} · {m.unit}。", "", m.note, ""])
     lines += ["## 国别金融来源", "", "仅在相同指标内按下列顺序取值。参考机构不代表直接接入。", "",
