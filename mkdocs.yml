@@ -88,6 +88,8 @@ nav:
       - v0.7 实施: superpowers/plans/2026-12-18-v0.7.md
       - 国别金融规格: superpowers/specs/2026-12-18-country-finance-design.md
       - 国别金融实施: superpowers/plans/2026-12-18-country-finance.md
-      - v0.8 画像专项规格: superpowers/specs/2026-12-18-v0.8-design.md
+  - 迭代规划:
+      - v0.8 国家经济画像专项规格: superpowers/specs/2026-12-18-v0.8-design.md
+      - v0.8 八阶段实施计划: superpowers/plans/2026-12-18-v0.8.md
 markdown_extensions:
   - pymdownx.tasklist
