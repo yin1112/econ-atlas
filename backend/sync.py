@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import duckdb
 import httpx
 
-from .catalog import DB, Catalog, load_catalog
+from .catalog import DB, LABOUR_RATES, Catalog, load_catalog
 
 START = 2000
 
@@ -91,6 +91,7 @@ def observations(catalog: Catalog, rows: list[dict]) -> list[tuple]:
             unit = expected[series].unit
             if (type(value) not in (float, int) or not isfinite(value)
                     or (unit != "%" and value < 0)
+                    or (series[0] in LABOUR_RATES and not 0 <= value <= 100)
                     or (unit in {"人", "本币/美元", "指数（基年各异）", "指数（2010=100）"} and value == 0)):
                 raise ValueError(f"无效观测值: {key}")
             populated.add(series)

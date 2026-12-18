@@ -8,7 +8,8 @@ from .catalog import DB, Catalog, load_catalog
 
 
 def create_app(db: Path) -> FastAPI:
-    app = FastAPI(title="Econ Atlas", version="0.4.0")
+    app = FastAPI(title="Econ Atlas", version="0.5.0")
+    snapshot = None
     legacy = False
     configured = load_catalog()
     if db.exists():
@@ -19,6 +20,7 @@ def create_app(db: Path) -> FastAPI:
             if legacy:
                 raw = {"regions": raw.pop("regions"), "indicators": [raw]}
             catalog = Catalog.model_validate(raw)
+            snapshot = conn.sql("select synced_at from refresh").fetchone()[0]
     else:
         catalog = configured
 
@@ -31,7 +33,7 @@ def create_app(db: Path) -> FastAPI:
 
     @app.get("/api/regions")
     def regions():
-        return {**catalog.model_dump(), "legacy": legacy, "update_available": pending,
+        return {**catalog.model_dump(), "legacy": legacy, "update_available": pending, "synced_at": snapshot,
                 "sync_failed": db.with_suffix(".sync-failed").exists()}
 
     @app.get("/api/series/{indicator}/{region}")

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, toRefs } from 'vue'
+import type { Study } from './metrics'
 import { annualized, change, ratio100, reconstruct } from './calculations'
 import { fetchSeries, type Catalog, type Series } from './metrics'
 import Trend from './Trend.vue'
 
-const props = defineProps<{ catalog: Catalog; initial: string }>()
+const props = defineProps<{ catalog: Catalog; study: Study }>()
 const economies = props.catalog.regions.filter(r => r.parent && r.parent !== 'WLD')
-const region = ref(economies.find(r => r.code === props.initial)?.code
-  ?? economies.find(r => r.code === 'JPN')?.code ?? economies[0]?.code)
+const { region, year, base } = toRefs(props.study)
 const place = computed(() => economies.find(r => r.code === region.value))
 const ids = {
   usd: 'NY.GDP.MKTP.CD', real: 'NY.GDP.MKTP.KD.ZG',
@@ -16,13 +16,14 @@ const ids = {
   cpi: 'FP.CPI.TOTL', inflation: 'FP.CPI.TOTL.ZG', fx: 'PA.NUS.FCRF',
 }
 const supported = Object.values(ids).every(id => props.catalog.indicators.some(i => i.indicator === id))
-const year = ref(2022)
-const base = ref(2015)
 const retry = ref(0)
 const failed = ref(false)
 const data = ref<Series[]>()
 const years = computed(() => data.value?.[0]?.points.map(p => p.year) ?? [])
 const priorYears = computed(() => years.value.filter(y => y < year.value))
+watch(year, () => {
+  if (years.value.length && !priorYears.value.includes(base.value)) base.value = priorYears.value.at(-1) ?? year.value
+})
 watch([region, retry], async (_, __, cleanup) => {
   if (!supported || !region.value) return
   const controller = new AbortController()
@@ -32,7 +33,7 @@ watch([region, retry], async (_, __, cleanup) => {
   try {
     const pairs: [string, string][] = Object.values(ids).map(id => [id, region.value])
     pairs.push([ids.usd, 'WLD'])
-    const rows = await fetchSeries(pairs, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
+    const rows = await fetchSeries(pairs, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), props.catalog.synced_at)
     if (controller.signal.aborted) return
     data.value = rows
     if (years.value.length && !years.value.includes(year.value)) year.value = years.value.at(-1)!
@@ -63,7 +64,7 @@ const cards = computed(() => [
 ])
 const period = computed(() => {
   const now = at(ids.constant)
-  const then = at(ids.constant, base.value)
+  const then = year.value === base.value ? null : at(ids.constant, base.value)
   return [
     { label: '实际产出累计增长', value: change(now, then) },
     { label: '实际产出年均复合增长', value: annualized(now, then, year.value - base.value) },
@@ -114,10 +115,10 @@ const versions = computed(() => new Set(data.value?.map(s => s.upstream_date ?? 
         <option v-for="r in economies" :key="r.code" :value="r.code">{{ r.name }}</option>
       </select></label>
       <template v-if="years.length">
-        <label>研究年份 <select v-model="year" @change="base = Math.min(base, year - 1)">
-          <option v-for="y in years.slice(1).reverse()" :key="y" :value="y">{{ y }}</option>
+        <label>研究年份 <select v-model="year">
+          <option v-for="y in years.slice().reverse()" :key="y" :value="y">{{ y }}</option>
         </select></label>
-        <label>趋势基期 <select v-model="base">
+        <label v-if="priorYears.length">趋势基期 <select v-model="base">
           <option v-for="y in priorYears" :key="y" :value="y">{{ y }}</option>
         </select></label>
       </template>
@@ -158,7 +159,8 @@ const versions = computed(() => new Set(data.value?.map(s => s.upstream_date ?? 
         <div class="facts">
           <div v-for="stat in period" :key="stat.label"><p>{{ stat.label }}</p><strong>{{ percent(stat.value) }}</strong></div>
         </div>
-        <p>累计增长 = 不变价本币 GDP 期末值 / 基期值 − 1；年均复合增长 = 该比值的 1/{{ year-base }} 次方 − 1。占比按同年现价美元金额计算。</p>
+        <p v-if="year === base">没有更早的趋势基期，无法计算跨年增长。</p>
+        <p v-else>累计增长 = 不变价本币 GDP 期末值 / 基期值 − 1；年均复合增长 = 该比值的 1/{{ year-base }} 次方 − 1。占比按同年现价美元金额计算。</p>
       </section>
       <div class="panels">
         <section v-for="chart in charts" :key="chart.title" class="plot">

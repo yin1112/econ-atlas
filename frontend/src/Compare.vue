@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, toRef } from 'vue'
+import type { Study } from './metrics'
 import Trend from './Trend.vue'
 import { display, fetchSeries, formatValue, matches, type Catalog, type Series } from './metrics'
 
-const props = defineProps<{ catalog: Catalog; initial: string }>()
+const props = defineProps<{ catalog: Catalog; initial: string; study: Study }>()
 const economies = props.catalog.regions.filter(r => r.parent && r.parent !== 'WLD')
 const first = economies.find(r => r.code === props.initial)
   ?? economies.find(r => r.parent === props.initial) ?? economies[0]
-const selected = ref(first ? [first.code] : [])
+const selected = toRef(props.study, 'peers')
+if (first && selected.value[0] !== first.code) {
+  selected.value = [first.code, ...selected.value.filter(code => code !== first.code)].slice(0,5)
+}
+watch(selected, codes => { props.study.region = codes[0] ?? '' }, {deep:true, immediate:true})
 const query = ref('')
 const options = computed(() => economies.filter(r => matches(r, query.value)))
-const metricId = ref(props.catalog.indicators.find(i => i.indicator === 'NY.GDP.PCAP.PP.KD')?.indicator
+const metricId = ref(props.study.metric ?? props.catalog.indicators.find(i => i.indicator === 'NY.GDP.PCAP.PP.KD')?.indicator
   ?? props.catalog.indicators[0].indicator)
 const metric = computed(() => props.catalog.indicators.find(i => i.indicator === metricId.value)!)
 const unit = computed(() => display[metric.value.unit].label)
@@ -18,8 +23,15 @@ const colors = ['#007565', '#3861ad', '#ba5315', '#824ca5', '#ad3257']
 const results = ref<Series[]>([])
 const failed = ref(false)
 const retry = ref(0)
-const start = ref<number>()
-const end = ref<number>()
+watch(metricId, id => { props.study.metric = id })
+const start = toRef(props.study, 'start')
+const end = toRef(props.study, 'end')
+function shareRange() {
+  if (start.value == null || end.value == null) return
+  props.study.base = start.value
+  props.study.year = end.value
+  props.study.region = selected.value[0]
+}
 
 watch([metricId, () => selected.value.join(','), retry], async (_, __, cleanup) => {
   const controller = new AbortController()
@@ -28,7 +40,7 @@ watch([metricId, () => selected.value.join(','), retry], async (_, __, cleanup) 
   failed.value = false
   try {
     const data = await fetchSeries(selected.value.map(code => [metricId.value, code]),
-      AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
+      AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), props.catalog.synced_at)
     if (!controller.signal.aborted) results.value = data
   } catch {
     if (!controller.signal.aborted) failed.value = true
@@ -91,10 +103,10 @@ const common = computed(() => range.value.findLast(year => lines.value.every(l =
       <div class="meta">
         <h2>{{ metric.title }} <small>{{ unit }}</small></h2>
         <div class="controls">
-          <label>起始年份 <select v-model="start">
+          <label>起始年份 <select v-model="start" @change="shareRange">
             <option v-for="y in years" :key="y" :value="y" :disabled="end != null && y > end">{{ y }}</option>
           </select></label>
-          <label>结束年份 <select v-model="end">
+          <label>结束年份 <select v-model="end" @change="shareRange">
             <option v-for="y in years" :key="y" :value="y" :disabled="start != null && y < start">{{ y }}</option>
           </select></label>
         </div>

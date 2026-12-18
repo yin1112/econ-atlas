@@ -5,7 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data/atlas.duckdb"
+LABOUR_RATES = {"SL.UEM.TOTL.ZS", "SL.TLF.CACT.ZS", "SL.EMP.TOTL.SP.ZS"}
 UNITS = {
+    **dict.fromkeys(LABOUR_RATES, "%"),
     "NY.GDP.MKTP.CD": "USD", "NY.GDP.MKTP.KD.ZG": "%", "SP.POP.TOTL": "人",
     "NY.GDP.PCAP.CD": "现价美元/人", "NY.GDP.PCAP.KD": "2015年不变美元/人",
     "NY.GDP.PCAP.PP.KD": "2021年不变国际元/人",

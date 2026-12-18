@@ -14,7 +14,8 @@ def rows():
     sample = [dict(countryiso3code=code, date="2023", value=value,
                    indicator={"id": "NY.GDP.MKTP.CD"}) for code, value in values.items()] + growth
     known = {(r["countryiso3code"], r["indicator"]["id"]) for r in sample}
-    return sample + [dict(countryiso3code=r.code, date="2023", value=1234,
+    return sample + [dict(countryiso3code=r.code, date="2023",
+                          value=0 if i.indicator.startswith("SL.") else 1234,
                           indicator={"id": i.indicator})
                      for r in catalog.regions for i in catalog.indicators
                      if (r.code, i.indicator) not in known and

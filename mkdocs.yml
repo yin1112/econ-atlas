@@ -26,6 +26,7 @@ nav:
       - SC-003 人均产出: scenarios/per-capita-output.md
       - SC-004 经济体比较: scenarios/comparison.md
       - SC-005 通货膨胀: scenarios/inflation.md
+      - SC-006 经济增长与就业: scenarios/employment.md
       - SC-007 汇率与美元 GDP: scenarios/exchange.md
   - 领域模型:
       - 领域全景: domain/index.md
@@ -62,6 +63,7 @@ nav:
       - 002 多指标快照: architecture/decisions/002-multi-indicator.md
       - 003 经济体比较: architecture/decisions/003-comparison.md
       - 004 专题计算: architecture/decisions/004-research.md
+      - 005 画像与研究上下文: architecture/decisions/005-profile.md
   - 迭代记录:
       - v0.1 实施: superpowers/plans/2026-12-18-v0.1.md
       - v0.2 规格: superpowers/specs/2026-12-18-v0.2-design.md
@@ -70,5 +72,7 @@ nav:
       - v0.3 实施: superpowers/plans/2026-12-18-v0.3.md
       - v0.4 规格: superpowers/specs/2026-12-18-v0.4-design.md
       - v0.4 实施: superpowers/plans/2026-12-18-v0.4.md
+      - v0.5 规格: superpowers/specs/2026-12-18-v0.5-design.md
+      - v0.5 实施: superpowers/plans/2026-12-18-v0.5.md
 markdown_extensions:
   - pymdownx.tasklist

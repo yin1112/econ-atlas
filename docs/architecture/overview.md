@@ -33,6 +33,10 @@
 
 按[适用范围与派生计算决策](decisions/004-research.md)校验 217 条序列，专题从快照读取数据，在浏览器完成分解。详见[版本规格](../superpowers/specs/2026-12-18-v0.4-design.md)。
 
+## v0.5：经济体画像与就业
+
+按[共享上下文决策](decisions/005-profile.md)核对目录与序列快照，复用画像和专题证据。见[版本规格](../superpowers/specs/2026-12-18-v0.5-design.md)。
+
 ## 文档与迭代
 
 中文 Markdown 与代码同仓，MkDocs Material 构建可搜索文档。README 提供启动入口；ROADMAP 记录版本目标；CHANGELOG 记录已交付变化。`docs/` 维护产品范围、架构、指标解读和运维手册。重要技术取舍追加 ADR，旧决策标注替代关系。指标字典由 `catalog/` 生成，禁止手写重复口径。

@@ -13,7 +13,11 @@ def test_scope_missing_deflation_and_refresh_failure(db, rows, monkeypatch):
     sync(db)
     client = TestClient(create_app(db))
     metrics = client.get("/api/regions").json()["indicators"]
-    assert len(metrics) == 13
+    assert len(metrics) == 16
+    for code in ["SL.UEM.TOTL.ZS", "SL.TLF.CACT.ZS", "SL.EMP.TOTL.SP.ZS"]:
+        data = client.get(f"/api/series/{code}/WLD").json()
+        assert data["unit"] == "%" and data["points"][23]["value"] == 0
+        assert data["synced_at"] == client.get("/api/regions").json()["synced_at"]
     for code in ["NY.GDP.MKTP.CN", "NY.GDP.MKTP.KN", "NY.GDP.DEFL.ZS", "FP.CPI.TOTL", "PA.NUS.FCRF"]:
         assert client.get(f"/api/series/{code}/EAS").json()["status"] == "not_applicable"
         data = client.get(f"/api/series/{code}/JPN").json()

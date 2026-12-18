@@ -41,6 +41,20 @@ def test_invalid_population_or_per_capita(db, rows, metric, bad):
     assert not db.exists()
 
 
+def test_labour_bounds(rows):
+    from backend.catalog import load_catalog
+    from backend.sync import observations
+    catalog = load_catalog()
+    for metric in ["SL.UEM.TOTL.ZS", "SL.TLF.CACT.ZS", "SL.EMP.TOTL.SP.ZS"]:
+        row = next(r for r in rows if r["indicator"]["id"] == metric)
+        for value in [-0.01, 100.01]:
+            row["value"] = value
+            with pytest.raises(ValueError, match="无效观测值"):
+                observations(catalog, rows)
+        row["value"] = 100
+        observations(catalog, rows)
+
+
 def test_wdi_archive_filters_regions_and_preserves_missing():
     from backend import sync
     data = BytesIO()

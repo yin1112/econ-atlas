@@ -33,6 +33,9 @@
 | 劳动力 | Labour force | 就业者和失业者之和。 |
 | 失业率 | Unemployment rate | 失业人数占劳动力的比例。 |
 | 劳动参与率 | Labour force participation rate | 劳动力占相应劳动年龄人口的比例。 |
+| 就业人口比率 | Employment-to-population ratio | 就业者占对应年龄人口的比例，本版采用 15 岁及以上口径。 |
+| 经济体画像 | Economy profile | 围绕一个经济体组织规模、增长、价格、就业及国际比较证据。 |
+| 研究上下文 | Research context | 当前研究对象、年份、区间、比较对象与快照。 |
 
 ## 国际经济
 

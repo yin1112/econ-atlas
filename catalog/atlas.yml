@@ -69,6 +69,21 @@ indicators:
     economy_only: true
     note: 一美元兑换的本币数量。数值上升表示本币对美元贬值，官方年均汇率可能与 GDP 实际折算因子不同。
     source: https://data.worldbank.org/indicator/PA.NUS.FCRF
+  - indicator: SL.UEM.TOTL.ZS
+    title: 失业率
+    unit: "%"
+    note: ILO 模型估计。失业者占劳动力的百分比，分母不包括非劳动力。与各国调查公布口径可能不同。
+    source: https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS
+  - indicator: SL.TLF.CACT.ZS
+    title: 劳动参与率
+    unit: "%"
+    note: ILO 模型估计。15 岁及以上人口中就业或失业的人口占比。
+    source: https://data.worldbank.org/indicator/SL.TLF.CACT.ZS
+  - indicator: SL.EMP.TOTL.SP.ZS
+    title: 就业人口比率
+    unit: "%"
+    note: ILO 模型估计。15 岁及以上人口中就业者的占比，比率变化不能直接解释为人数变化。
+    source: https://data.worldbank.org/indicator/SL.EMP.TOTL.SP.ZS
 regions:
   - {code: WLD, name: 世界}
   - {code: EAS, name: 东亚与太平洋, parent: WLD, note: 世界银行区域口径，含所有收入组}

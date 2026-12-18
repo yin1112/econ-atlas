@@ -1,12 +1,34 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import Profile from './Profile.vue'
+import type { Study } from './metrics'
 import Trend from './Trend.vue'
 import Compare from './Compare.vue'
 import Research from './Research.vue'
 import { display, formatValue, fetchSeries, matches, type Catalog, type Series } from './metrics'
 
 const catalog = ref<Catalog>()
-const mode = ref<'overview' | 'compare' | 'research'>('overview')
+const titles = { overview:'地区概览', profile:'经济体画像', compare:'经济体比较', research:'经济增长、价格与汇率', labour:'经济增长与就业' }
+type Mode = keyof typeof titles
+const mode = ref<Mode>('overview')
+const study = reactive<Study>({ region:'', year:2024, base:2015, reference:'WLD', peers:[] })
+const lastTopic = ref<'research' | 'labour'>('research')
+function open(next: Mode, indicator?: string) {
+  const economies = catalog.value?.regions.filter(r => r.parent && r.parent !== 'WLD') ?? []
+  if (next === 'research' || next === 'labour') lastTopic.value = next
+  if (next === 'compare' && (mode.value === 'profile' || mode.value === 'labour' || mode.value === 'research')) {
+    study.start = study.base
+    study.end = study.year
+  }
+  if (next === 'overview') {
+    if (indicator) topic.value = indicator
+    if (indicator || study.region && selected.value !== study.region) load(study.region)
+  } else if (next !== 'compare' && !study.region) {
+    study.region = economies.find(r => r.code === (next === 'research' ? 'JPN' : 'CHN'))?.code ?? economies[0]?.code ?? ''
+    if (next === 'research') study.year = 2022
+  }
+  mode.value = next
+}
 const query = ref('')
 const topic = ref('')
 const groups = computed(() => {
@@ -38,6 +60,7 @@ async function load(code: string) {
     return response.json()
   }
   selected.value = code
+  study.region = catalog.value?.regions.some(r => r.code === code && r.parent && r.parent !== 'WLD') ? code : ''
   failed.value = false
   series.value = undefined
   try {
@@ -45,7 +68,7 @@ async function load(code: string) {
     catalog.value = info
     const metrics = topic.value ? info.indicators.filter(i => i.indicator === topic.value)
       : info.indicators.filter(i => ['NY.GDP.MKTP.CD', 'NY.GDP.MKTP.KD.ZG'].includes(i.indicator))
-    const data = await fetchSeries(metrics.map(i => [i.indicator, code]), signal)
+    const data = await fetchSeries(metrics.map(i => [i.indicator, code]), signal, info.synced_at)
     if (active === request) series.value = data
   } catch {
     if (active === request) failed.value = true
@@ -67,17 +90,24 @@ load('WLD')
   </header>
   <main class="wrap">
     <div class="intro">
-      <div><small>世界发展指标 &nbsp; / &nbsp; 年度数据</small><h1>{{ {overview:'地区概览',compare:'经济体比较',research:'经济增长、价格与汇率'}[mode] }}</h1></div>
+      <div><small>世界发展指标 &nbsp; / &nbsp; 年度数据</small><h1>{{ titles[mode] }}</h1></div>
       <nav v-if="catalog" aria-label="研究模式">
-        <button :aria-pressed="mode === 'overview'" @click="mode = 'overview'">地区概览</button>
-        <button :aria-pressed="mode === 'compare'" @click="mode = 'compare'">经济体比较</button>
-        <button :aria-pressed="mode === 'research'" @click="mode = 'research'">专题研究</button>
+        <button :aria-pressed="mode === 'overview'" @click="open('overview')">地区概览</button>
+        <button :aria-pressed="mode === 'profile'" @click="open('profile')">经济体画像</button>
+        <button :aria-pressed="mode === 'compare'" @click="open('compare')">经济体比较</button>
+        <button :aria-pressed="mode === lastTopic" @click="open(lastTopic)">专题研究</button>
       </nav>
     </div>
     <aside v-if="catalog?.legacy || catalog?.update_available">当前为旧版快照。请停止后端，备份后运行 <code>python -m backend.sync</code> 并重启、刷新页面。</aside>
     <aside v-if="catalog?.sync_failed" role="alert">上次同步失败，未更新数据。若有旧快照，仍显示上次成功同步的结果。</aside>
-    <Research v-if="mode === 'research' && catalog" :catalog="catalog" :initial="selected" />
-    <Compare v-else-if="mode === 'compare' && catalog" :catalog="catalog" :initial="selected" />
+    <div class="controls picker" v-if="mode === 'research' || mode === 'labour'">
+      <button :aria-pressed="mode === 'research'" @click="open('research')">{{ titles.research }}</button>
+      <button :aria-pressed="mode === 'labour'" @click="open('labour')">{{ titles.labour }}</button>
+    </div>
+    <Profile v-if="(mode === 'profile' || mode === 'labour') && catalog" :key="mode"
+      :catalog="catalog" :study="study" :labour="mode === 'labour'" @open="open" />
+    <Research v-else-if="mode === 'research' && catalog" :catalog="catalog" :study="study" />
+    <Compare v-else-if="mode === 'compare' && catalog" :catalog="catalog" :study="study" :initial="study.region || selected" />
     <template v-else>
     <section v-if="catalog" class="picker">
       <div class="controls">
@@ -122,7 +152,7 @@ load('WLD')
             <thead><tr><th>年份</th>
               <th v-for="s in columns" :key="s.indicator">{{ s.unit === 'USD' ? '现价 GDP' : s.title }}（{{ display[s.unit].label }}）</th>
             </tr></thead>
-            <tbody><tr v-for="year in years.slice().reverse()" :key="year">
+            <tbody><tr v-for="year in years.slice().reverse()" :key="year" :class="{common:study.region && study.year === year}">
               <td>{{ year }}</td>
               <td v-for="s in columns" :key="s.indicator">{{ formatValue(s.values.get(year) ?? null, s.unit) }}{{ s.unit === '%' && s.values.get(year) != null ? '%' : '' }}</td>
             </tr></tbody>

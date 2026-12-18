@@ -8,7 +8,7 @@
 | v0.2 已实现 | [SC-002 实际增长](docs/scenarios/economic-growth.md) | 双指标概览、独立趋势图、按年对照金额与增速，见[实施记录](docs/superpowers/plans/2026-12-18-v0.2.md) |
 | v0.3 已实现 | [SC-003 人均产出](docs/scenarios/per-capita-output.md)、[SC-004 经济体比较](docs/scenarios/comparison.md) | 13 个经济体、6 个指标、同图比较与共同年份，见[实施记录](docs/superpowers/plans/2026-12-18-v0.3.md) |
 | v0.4 已实现 | SC-002、[SC-005](docs/scenarios/inflation.md)、[SC-007](docs/scenarios/exchange.md) | 首个增长、价格与汇率专题，支持变化分解和证据核对，见[实施记录](docs/superpowers/plans/2026-12-18-v0.4.md) |
-| v0.5 候选 | SC-006 经济体画像 | 联合观察增长、物价和就业 |
+| v0.5 已实现 | [SC-006 增长与就业](docs/scenarios/employment.md) | 经济体画像、三种年份策略、跨入口核对就业证据，见[实施记录](docs/superpowers/plans/2026-12-18-v0.5.md) |
 | v0.6 候选 | SC-008 货币与金融 | 对照利率、货币供应与信贷 |
 | v0.7 候选 | SC-009 财政分析 | 联系财政余额、债务和估值调整 |
 | v0.8 候选 | SC-010 国际经济 | 考察贸易依赖程度，扩展至国际收支 |
