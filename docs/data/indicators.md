@@ -4,7 +4,9 @@
 
 ## 国内生产总值（现价美元）
 
-[世界银行 · NY.GDP.MKTP.CD](https://data.worldbank.org/indicator/NY.GDP.MKTP.CD)
+统一编码：`GDP_CURRENT_USD`。
+
+[世界银行 WDI · NY.GDP.MKTP.CD](https://data.worldbank.org/indicator/NY.GDP.MKTP.CD)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：USD。图表单位：万亿美元（原值除以 10¹²）。
 
@@ -12,7 +14,9 @@
 
 ## 实际 GDP 增速
 
-[世界银行 · NY.GDP.MKTP.KD.ZG](https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG)
+统一编码：`GDP_REAL_GROWTH`。
+
+[世界银行 WDI · NY.GDP.MKTP.KD.ZG](https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
 
@@ -20,7 +24,9 @@
 
 ## 总人口
 
-[世界银行 · SP.POP.TOTL](https://data.worldbank.org/indicator/SP.POP.TOTL)
+统一编码：`POPULATION`。
+
+[世界银行 WDI · SP.POP.TOTL](https://data.worldbank.org/indicator/SP.POP.TOTL)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：人。图表单位：百万人（原值除以 10⁶）。
 
@@ -28,7 +34,9 @@
 
 ## 人均 GDP（现价美元）
 
-[世界银行 · NY.GDP.PCAP.CD](https://data.worldbank.org/indicator/NY.GDP.PCAP.CD)
+统一编码：`GDP_PC_CURRENT_USD`。
+
+[世界银行 WDI · NY.GDP.PCAP.CD](https://data.worldbank.org/indicator/NY.GDP.PCAP.CD)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：现价美元/人。图表单位：现价美元/人。
 
@@ -36,7 +44,9 @@
 
 ## 人均 GDP（不变价）
 
-[世界银行 · NY.GDP.PCAP.KD](https://data.worldbank.org/indicator/NY.GDP.PCAP.KD)
+统一编码：`GDP_PC_CONSTANT_USD`。
+
+[世界银行 WDI · NY.GDP.PCAP.KD](https://data.worldbank.org/indicator/NY.GDP.PCAP.KD)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：2015年不变美元/人。图表单位：2015年不变美元/人。
 
@@ -44,7 +54,9 @@
 
 ## 人均 GDP（购买力平价 PPP）
 
-[世界银行 · NY.GDP.PCAP.PP.KD](https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD)
+统一编码：`GDP_PC_PPP`。
+
+[世界银行 WDI · NY.GDP.PCAP.PP.KD](https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：2021年不变国际元/人。图表单位：2021年不变国际元/人。
 
@@ -52,7 +64,9 @@
 
 ## 本币现价 GDP
 
-[世界银行 · NY.GDP.MKTP.CN](https://data.worldbank.org/indicator/NY.GDP.MKTP.CN)
+统一编码：`GDP_CURRENT_LCU`。
+
+[世界银行 WDI · NY.GDP.MKTP.CN](https://data.worldbank.org/indicator/NY.GDP.MKTP.CN)
 
 频率：年度。适用范围：仅经济体。原始单位：现价本币。图表单位：万亿现价本币。
 
@@ -60,7 +74,9 @@
 
 ## 本币不变价 GDP
 
-[世界银行 · NY.GDP.MKTP.KN](https://data.worldbank.org/indicator/NY.GDP.MKTP.KN)
+统一编码：`GDP_CONSTANT_LCU`。
+
+[世界银行 WDI · NY.GDP.MKTP.KN](https://data.worldbank.org/indicator/NY.GDP.MKTP.KN)
 
 频率：年度。适用范围：仅经济体。原始单位：不变价本币。图表单位：万亿不变价本币。
 
@@ -68,7 +84,9 @@
 
 ## GDP 平减指数
 
-[世界银行 · NY.GDP.DEFL.ZS](https://data.worldbank.org/indicator/NY.GDP.DEFL.ZS)
+统一编码：`GDP_DEFLATOR`。
+
+[世界银行 WDI · NY.GDP.DEFL.ZS](https://data.worldbank.org/indicator/NY.GDP.DEFL.ZS)
 
 频率：年度。适用范围：仅经济体。原始单位：指数（基年各异）。图表单位：指数（基年各异）。
 
@@ -76,7 +94,9 @@
 
 ## GDP 平减指数通胀率
 
-[世界银行 · NY.GDP.DEFL.KD.ZG](https://data.worldbank.org/indicator/NY.GDP.DEFL.KD.ZG)
+统一编码：`GDP_DEFLATOR_INFLATION`。
+
+[世界银行 WDI · NY.GDP.DEFL.KD.ZG](https://data.worldbank.org/indicator/NY.GDP.DEFL.KD.ZG)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
 
@@ -84,7 +104,9 @@ GDP 平减指数相对上年的变化率，衡量国内产出价格变化，允�
 
 ## 消费者价格指数（CPI）
 
-[世界银行 · FP.CPI.TOTL](https://data.worldbank.org/indicator/FP.CPI.TOTL)
+统一编码：`CPI`。
+
+[世界银行 WDI · FP.CPI.TOTL](https://data.worldbank.org/indicator/FP.CPI.TOTL)
 
 频率：年度。适用范围：仅经济体。原始单位：指数（2010=100）。图表单位：指数（2010=100）。
 
@@ -92,7 +114,9 @@ GDP 平减指数相对上年的变化率，衡量国内产出价格变化，允�
 
 ## CPI 通胀率
 
-[世界银行 · FP.CPI.TOTL.ZG](https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG)
+统一编码：`CPI_INFLATION`。
+
+[世界银行 WDI · FP.CPI.TOTL.ZG](https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
 
@@ -100,7 +124,9 @@ GDP 平减指数相对上年的变化率，衡量国内产出价格变化，允�
 
 ## 官方年平均汇率
 
-[世界银行 · PA.NUS.FCRF](https://data.worldbank.org/indicator/PA.NUS.FCRF)
+统一编码：`FX_LCU_USD`。
+
+[世界银行 WDI · PA.NUS.FCRF](https://data.worldbank.org/indicator/PA.NUS.FCRF)
 
 频率：年度。适用范围：仅经济体。原始单位：本币/美元。图表单位：本币/美元。
 
@@ -108,7 +134,9 @@ GDP 平减指数相对上年的变化率，衡量国内产出价格变化，允�
 
 ## 失业率
 
-[世界银行 · SL.UEM.TOTL.ZS](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS)
+统一编码：`UNEMPLOYMENT`。
+
+[世界银行 WDI · SL.UEM.TOTL.ZS](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
 
@@ -116,7 +144,9 @@ ILO 模型估计。失业者占劳动力的百分比，分母不包括非劳动�
 
 ## 劳动参与率
 
-[世界银行 · SL.TLF.CACT.ZS](https://data.worldbank.org/indicator/SL.TLF.CACT.ZS)
+统一编码：`PARTICIPATION`。
+
+[世界银行 WDI · SL.TLF.CACT.ZS](https://data.worldbank.org/indicator/SL.TLF.CACT.ZS)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
 
@@ -124,11 +154,193 @@ ILO 模型估计。15 岁及以上人口中就业或失业的人口占比。
 
 ## 就业人口比率
 
-[世界银行 · SL.EMP.TOTL.SP.ZS](https://data.worldbank.org/indicator/SL.EMP.TOTL.SP.ZS)
+统一编码：`EMPLOYMENT_RATIO`。
+
+[世界银行 WDI · SL.EMP.TOTL.SP.ZS](https://data.worldbank.org/indicator/SL.EMP.TOTL.SP.ZS)
 
 频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
 
 ILO 模型估计。15 岁及以上人口中就业者的占比，比率变化不能直接解释为人数变化。
+
+## 贷款利率
+
+统一编码：`LENDING_RATE`。
+
+[世界银行 WDI · FR.INR.LEND](https://data.worldbank.org/indicator/FR.INR.LEND)
+
+频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
+
+银行满足私人部门短中期融资需求的贷款利率，贷款条件和统计方法因经济体而异。不是央行政策利率。
+
+经核实允许来源未覆盖的地区：WLD、EAS、ECS、NAC、SAS、LCN、DEU、FRA。实际覆盖以快照为准。
+
+## 实际利率
+
+统一编码：`REAL_RATE`。
+
+[世界银行 WDI · FR.INR.RINR](https://data.worldbank.org/indicator/FR.INR.RINR)
+
+频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
+
+按 GDP 平减指数通胀调整的贷款利率，采用 WDI 公布值。可为负值，不是预期实际利率。
+
+经核实允许来源未覆盖的地区：WLD、EAS、ECS、NAC、SAS、LCN、DEU、FRA。实际覆盖以快照为准。
+
+## 广义货币增长率
+
+统一编码：`BROAD_MONEY_GROWTH`。
+
+[世界银行 WDI · FM.LBL.BMNY.ZG](https://data.worldbank.org/indicator/FM.LBL.BMNY.ZG)
+
+频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
+
+广义货币余额的年度增长率，可为负值。覆盖的金融工具因经济体而异，不能直接当作新增贷款。
+
+经核实允许来源未覆盖的地区：WLD、EAS、ECS、NAC、SAS、LCN、DEU、FRA。实际覆盖以快照为准。
+
+## 广义货币占 GDP 比重
+
+统一编码：`BROAD_MONEY_GDP`。
+
+[世界银行 WDI · FM.LBL.BMNY.GD.ZS](https://data.worldbank.org/indicator/FM.LBL.BMNY.GD.ZS)
+
+频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
+
+WDI 公布的广义货币相对 GDP 的规模，可超过 100%。货币存量与年度产出流量的比值不是增长率。
+
+经核实允许来源未覆盖的地区：ECS、DEU、FRA。实际覆盖以快照为准。
+
+## 私人部门国内信贷占 GDP 比重
+
+统一编码：`PRIVATE_CREDIT_GDP`。
+
+[世界银行 WDI · FS.AST.PRVT.GD.ZS](https://data.worldbank.org/indicator/FS.AST.PRVT.GD.ZS)
+
+频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
+
+金融机构向私人部门提供的金融资源相对于 GDP 的规模，可含非贷款工具，部分经济体含公共企业。比重变化不等于余额变化。
+
+## 银行对私人部门信贷占 GDP 比重
+
+统一编码：`BANK_PRIVATE_CREDIT_GDP`。
+
+[世界银行 WDI · FD.AST.PRVT.GD.ZS](https://data.worldbank.org/indicator/FD.AST.PRVT.GD.ZS)
+
+频率：年度。适用范围：世界、区域及经济体。原始单位：%。图表单位：%（原值，不再乘 100）。
+
+除中央银行外的其他存款性公司向私人部门提供的金融资源占 GDP 的比重，与广义信贷口径重叠，不能相加。
+
+## 私人非金融部门信贷占 GDP 比重
+
+统一编码：`PRIVATE_NFC_CREDIT_GDP`。
+
+[国际清算银行 BIS · WS_TC](https://stats.bis.org/api/v1/data/WS_TC/Q..P.A.M.770.A?format=csv&startPeriod=2000)
+
+频率：季度。适用范围：经济体。单位：%（原值）。
+
+季末，所有部门向私人非金融部门提供的信贷，按市场价值计量并调整统计断点。与 WDI 私人部门国内信贷口径不同。
+
+## 央行政策利率
+
+统一编码：`POLICY_RATE`。
+
+[国际清算银行 BIS · WS_CBPOL](https://stats.bis.org/api/v1/data/WS_CBPOL/M.?format=csv&startPeriod=2000)
+
+频率：月度。适用范围：经济体。单位：%（原值）。
+
+月末政策利率，不是银行贷款利率。德国、法国使用欧元区（XM）政策利率；具体政策工具可能随时期变化。
+
+## 广义货币 M2 余额
+
+统一编码：`CN_M2`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · 万亿元。
+
+中国年末人民币口径。
+
+## M2 同比增长率
+
+统一编码：`CN_M2_GROWTH`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · %。
+
+国内年末同比，与 WDI 口径分列。
+
+## 狭义货币 M1 余额
+
+统一编码：`CN_M1`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · 万亿元。
+
+2025 年起采用人民银行修订口径。
+
+## M1 同比增长率
+
+统一编码：`CN_M1_GROWTH`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · %。
+
+来源公布的可比口径增速。
+
+## 流通中货币 M0 余额
+
+统一编码：`CN_M0`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · 万亿元。
+
+年末流通中货币。
+
+## M0 同比增长率
+
+统一编码：`CN_M0_GROWTH`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · %。
+
+年末同比。
+
+## 社会融资规模存量
+
+统一编码：`CN_TSF`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · 万亿元。
+
+年末存量，不限于银行信贷。
+
+## 社会融资规模存量增速
+
+统一编码：`CN_TSF_GROWTH`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · %。
+
+来源公布的年末可比口径同比。
+
+## 社会融资规模增量
+
+统一编码：`CN_TSF_FLOW`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · 万亿元。
+
+全年累计融资增量。
+
+## 人民币各项贷款余额
+
+统一编码：`CN_LOANS`。来源：[NBS](https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html)、[PBOC](https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml)。年度 · 万亿元。
+
+金融机构年末余额，不限于私人部门。
+
+## 广义货币余额
+
+统一编码：`IMF_BROAD_MONEY`。来源：[IMF_MA](https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/MFS_MA/~/*.BM_MAI.XDC.A)。年度 · 现价本币。
+
+IMF MFS_MA，XDC 本币原值，不能跨币种比较金额。
+
+## 货币市场利率
+
+统一编码：`MONEY_MARKET_RATE`。来源：[IMF_IR](https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/MFS_IR/~/*.MMRT_RT_PT_A_PT.A)。年度 · %。
+
+IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
+
+## 国别金融来源
+
+仅在相同指标内按下列顺序取值。参考机构不代表直接接入。
+
+| 经济体 | 本地参考机构 | 已配置来源 |
+| --- | --- | --- |
+| CHN | 中国人民银行 | PBOC → NBS → BIS → WDI |
+| USA | 美联储 | BIS → IMF_IR → WDI |
+| JPN | 日本银行 | IMF_MA → BIS → WDI → IMF_IR |
+| KOR | 韩国银行 | IMF_IR → BIS → IMF_MA → WDI |
+| IDN | 印度尼西亚银行 | IMF_MA → BIS → WDI → IMF_IR |
+| CAN | 加拿大银行 | BIS → WDI → IMF_IR → IMF_MA |
+| DEU | 德意志联邦银行及欧洲央行 | BIS → WDI |
+| FRA | 法兰西银行及欧洲央行 | BIS → WDI |
+| GBR | 英格兰银行 | BIS → WDI |
+| RUS | 俄罗斯银行 | BIS → IMF_IR → WDI → IMF_MA |
+| IND | 印度储备银行 | BIS → WDI |
+| BRA | 巴西中央银行 | IMF_MA → IMF_IR → BIS → WDI |
+| MEX | 墨西哥银行 | IMF_MA → IMF_IR → BIS → WDI |
 
 ## 地区口径
 

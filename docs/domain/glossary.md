@@ -36,6 +36,15 @@
 | 就业人口比率 | Employment-to-population ratio | 就业者占对应年龄人口的比例，本版采用 15 岁及以上口径。 |
 | 经济体画像 | Economy profile | 围绕一个经济体组织规模、增长、价格、就业及国际比较证据。 |
 | 研究上下文 | Research context | 当前研究对象、年份、区间、比较对象与快照。 |
+| 来源序列 | Source series | 数据集、发布代码与频率共同确定的统计序列，附有定义与更新版本。 |
+| 来源未覆盖 | No source coverage | 当前采集时间窗口内来源返回了记录，但没有任何有效年度值，且空序列已经核实。 |
+| 分组共同年 | Group common year | 同组所有指定指标都有值的最近年份，不能代替其他组的年份。 |
+| 期末观测 | End-of-period observation | 指向月末或季末的数值，不能当作期间平均或当期新增量。 |
+| 政策适用区 | Monetary policy area | 货币政策所适用的地域范围，可能由多个经济体共享。 |
+| 原始观测 | Raw observation | 来源代码、原时期和数值，关联采集批次及可用的下载原件。 |
+| 统一观测 | Standard observation | 按指标定义、地区、单位和时期映射后可供服务选择的观测。 |
+| 来源补位 | Source fallback | 主来源缺值时，按配置优先级取同一时期的等价来源。 |
+| 国别来源策略 | Economy source policy | 指定经济体、统一指标对应的来源顺序；候选机构不参与选值。 |
 
 ## 国际经济
 

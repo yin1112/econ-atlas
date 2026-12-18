@@ -2,14 +2,14 @@
 import csv
 from datetime import date
 from io import BytesIO, TextIOWrapper
-from math import isfinite
 from pathlib import Path
 from zipfile import ZipFile
 
 import duckdb
 import httpx
 
-from .catalog import DB, LABOUR_RATES, Catalog, load_catalog
+from .catalog import DB, Catalog, load_catalog
+from .store import archive, initialized, save
 
 START = 2000
 
@@ -46,17 +46,23 @@ def parse_archive(content: bytes, indicator: str, codes: set[str]) -> list[dict]
     return rows
 
 
+class Download(list):
+    def __init__(self):
+        super().__init__()
+        self.files = {}
+
+
 def download(catalog: Catalog) -> list[dict]:
-    rows = []
+    rows = Download()
     with httpx.Client(timeout=30, follow_redirects=True) as client:
         for metric in catalog.indicators:
             codes = {r.code for r in catalog.regions if metric.applies(r)}
-            url = f"https://api.worldbank.org/v2/en/indicator/{metric.indicator}"
+            url = f"https://api.worldbank.org/v2/en/indicator/{metric.source_code}"
             try:
                 response = client.get(url, params={"downloadformat": "csv"})
             except httpx.TimeoutException:
                 # Same WDI indicator, alternate transport only for a timeout.
-                url = f"https://api.worldbank.org/v2/country/all/indicator/{metric.indicator}"
+                url = f"https://api.worldbank.org/v2/country/all/indicator/{metric.source_code}"
                 response = client.get(url, params={"format": "json", "per_page": 20000})
                 meta, records = response.raise_for_status().json()
                 if meta["pages"] != 1 or len(records) != meta["total"]:
@@ -72,6 +78,7 @@ def download(catalog: Catalog) -> list[dict]:
                 if batch:
                     metric.upstream_date = batch[0]["upstream_date"]
                 rows.extend(batch)
+            rows.files[metric.indicator] = (response.content, str(response.url))
     return rows
 
 
@@ -88,15 +95,13 @@ def observations(catalog: Catalog, rows: list[dict]) -> list[tuple]:
         if series not in expected or year not in years or key in values:
             raise ValueError(f"无效或重复观测: {key}")
         if value is not None:
-            unit = expected[series].unit
-            if (type(value) not in (float, int) or not isfinite(value)
-                    or (unit != "%" and value < 0)
-                    or (series[0] in LABOUR_RATES and not 0 <= value <= 100)
-                    or (unit in {"人", "本币/美元", "指数（基年各异）", "指数（2010=100）"} and value == 0)):
+            if not expected[series].valid_value(value):
                 raise ValueError(f"无效观测值: {key}")
             populated.add(series)
         values[key] = value
-    missing = expected.keys() - populated
+    received = {(indicator, code) for indicator, code, _ in values}
+    missing = {pair for pair in expected.keys() - populated
+               if pair not in received or pair[1] not in expected[pair].allow_empty}
     if missing:
         raise ValueError(f"缺少有效数据: {missing}")
     return [(*pair, year, values.get((*pair, year))) for pair in expected for year in years]
@@ -116,19 +121,21 @@ def sync(db: Path = DB) -> None:
 
 def refresh(db: Path) -> None:
     catalog = load_catalog()
-    points = observations(catalog, download(catalog))
+    rows = download(catalog)
+    points = observations(catalog, rows)
+    files = {code:(archive(db,content),url) for code,(content,url) in getattr(rows,"files",{}).items()}
+    populated = {(i, r) for i, r, _, value in points if value is not None}
+    empty = {(m.indicator, code) for m in catalog.indicators for code in m.allow_empty} - populated
     with duckdb.connect(str(db)) as conn:
         conn.begin()
-        conn.execute("create or replace table regions(code varchar primary key, name varchar, parent varchar, note varchar)")
-        conn.executemany("insert into regions values (?,?,?,?)",
-                         [(r.code, r.name, r.parent, r.note) for r in catalog.regions])
-        conn.execute("create or replace table indicator as select ? as catalog_json",
-                     [catalog.model_dump_json()])
-        conn.execute("""create or replace table observations(
-            indicator varchar, region varchar, year int, amount double,
-            primary key(indicator,region,year))""")
-        conn.executemany("insert into observations values (?,?,?,?)", points)
-        conn.execute("create or replace table refresh as select current_timestamp as synced_at")
+        if empty and initialized(conn):
+            previous = conn.sql("select distinct code, economy from standard.active where source='WDI' and amount is not null").fetchall()
+            lost = empty.intersection(previous)
+            if lost:
+                raise ValueError(f"已覆盖序列丢失: {lost}")
+        save(conn, "WDI", catalog, catalog, files, "download" if files else "records",
+             [dict(code=r["indicator"]["id"],area=r["countryiso3code"],period=str(r["date"]),amount=r["value"])
+              for r in rows])
         conn.commit()
     print(f"{len(catalog.indicators)} 项指标，{len(points)} 个年度位置，写入 {db}")
 

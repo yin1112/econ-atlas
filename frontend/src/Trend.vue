@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { init, use, type ECharts } from 'echarts/core'
-import { display, formatValue, type Point, type Unit } from './metrics'
+import { display, formatValue, type Unit } from './metrics'
 import { LineChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 
 use([LineChart, GridComponent, TooltipComponent, SVGRenderer])
 const props = defineProps<{
-  lines: { name: string; points: Point[]; color?: string }[]
+  lines: { name: string; points: {year:number|string; value:number|null}[]; color?: string }[]
+  frequency?: string
   unit: Unit
   title: string
 }>()
@@ -44,4 +45,4 @@ watch(() => props.lines, render)
 onUnmounted(() => { observer.disconnect(); chart.dispose() })
 </script>
 
-<template><div ref="host" role="img" :aria-label="`${title}年度趋势，单位${display[unit].label}`" style="height: 300px"></div></template>
+<template><div ref="host" role="img" :aria-label="`${title}${frequency ?? '年度'}趋势，单位${display[unit].label}`" style="height: 300px"></div></template>

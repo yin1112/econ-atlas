@@ -4,14 +4,57 @@
 
 ## 刷新与恢复
 
-v0.5 可以只读打开旧快照，页面会提示升级。画像和就业专题需要新同步。首次升级请务必备份；旧版程序不能直接读取新库。新前端需配套 v0.5 API。
+v0.7 只提供统一数据服务。首次从早期版本升级，先停 API，备份并移走 `data/atlas.duckdb` 和 `data/bis.duckdb`，分别运行 `python -m backend.sync`、`python -m backend.bis`。已使用 v0.7 后，备份范围包括两份库和 `data/raw/`。`python -m backend.store --verify` 检查文件指纹并重新解析原件核对原始记录。
 
 1. 停止 API 和其他占用数据库的程序。需要保留旧版时复制 `data/atlas.duckdb` 到仓库外并标注日期。
-2. 执行 `python -m backend.sync`，等待 274 条适用序列通过校验。按指标下载 CSV，超时后尝试同指标 JSON。失败时 `data/atlas.sync-failed` 标记最近尝试失败，不删除旧库；下次同步成功自动清除。
-3. 启动 `python -m uvicorn backend.main:app`，刷新浏览器。检查[目录](http://127.0.0.1:8000/api/regions)中 `update_available` 和 `sync_failed` 均为 `false`，在专题核对[日本年均汇率](http://127.0.0.1:8000/api/series/PA.NUS.FCRF/JPN)及上游版本。
+2. 执行 `python -m backend.sync`，等待 388 个适用组合通过校验。按指标下载 CSV，超时后尝试同指标 JSON。失败时 `data/atlas.sync-failed` 标记最近尝试失败，不删除旧库；下次同步成功自动清除。
+3. 启动 `python -m uvicorn backend.main:app`，刷新浏览器。检查[目录](http://127.0.0.1:8000/api/v2/regions)中 `update_available` 和 `sync_failed` 均为 `false`，在专题核对[日本年均汇率](http://127.0.0.1:8000/api/v2/series/FX_LCU_USD/JPN)及上游版本。
 4. 若官方修订造成异常，停 API，把现有库另存后恢复备份，重启并比对同步时间。无备份只能重新下载最新官方版本。
 
 同步时间是本机入库时间；截止年份取最后一条非空观测。来源修订可能影响历年数值。空库提示同步，服务不可达时检查 8000 端口后点击重试。
+
+## 核对来源空白
+
+打开「数据覆盖」或[德国 2024 年覆盖接口](http://127.0.0.1:8000/api/v2/coverage/DEU/2024)，核对有效年数、首末年与指定年状态。2026-12-16 版 WDI 中德国贷款利率未覆盖，私人部门信贷仍有历史值。不要用最近有效年冒充研究年。
+
+`allow_empty` 仅用于已核实的来源空白。若提示已覆盖序列丢失，先保留原库并比对上游版本、地区行和口径，确认来源恢复后重试。不要删除旧库绕过检查。
+
+## 独立刷新 BIS
+
+停止 API，备份已有的 `data/bis.duckdb`，在仓库根目录运行 `python -m backend.bis`。重启 API 并刷新页面，通过[韩国金融数据](http://127.0.0.1:8000/api/v2/group/finance/KOR)检查 `status`、同步时间、原始时期和两个 CSV 的 SHA-256。`python -m backend.sync` 只刷新 WDI。
+
+失败时 `data/bis.sync-failed` 标记上次尝试，原快照继续可用，下次成功自动清除。若旧观测消失，先核对上游是否修订、变更统计口径或截断响应。需回退时，停服务、另存当前 BIS 库后恢复备份，再重启。年度库无须替换。
+
+## 国别来源刷新
+
+停 API 并备份两库和 `data/raw/`。已有 WDI 库后执行 `python -m backend.country`；单独重试用 `python -m backend.country --source IMF_IR`，来源可选 `PBOC`、`NBS`、`IMF_MA`、`IMF_IR`。各来源独立提交到年度库，失败保留此前批次并标记 `atlas.<来源>.sync-failed`。执行 `python -m backend.store --verify`，重启后查[国别组合](http://127.0.0.1:8000/api/v2/group/finance/CHN)的 `annual`、`policy`、`failed_sources` 与 [M2 血缘](http://127.0.0.1:8000/api/v2/lineage/CN_M2/CHN/2025)。恢复时停服务还原备份。
+
+`catalog/atlas.yml` 的 `finance.policies` 按经济体配置。`order` 只对适用来源排序；可在单个经济体下写 `overrides: {CN_M2: [PBOC, NBS]}`。已通过下文等价检查并导入的补充来源也可指定如 `overrides: {LENDING_RATE: [EXAMPLE_LENDING, WDI]}`，仅列出的来源参加该项选择。调整后生成字典，新增覆盖时重新同步，重启服务。中国解析器限定 2025 年两份报告，新增年份需接入相应报告并保留历史。其他经济体参考机构名称不代表已直连。
+
+## 统一数据 API
+
+查阅[指标字典](data/indicators.md)取得统一编码。`/api/v2/regions` 的 `metrics` 包含全部频率，`indicators` 是年度子集。以中国为例：
+
+- [月度政策利率](http://127.0.0.1:8000/api/v2/series?indicator=POLICY_RATE&economy=CHN&frequency=M&start=2025-01&end=2025-12)：按期返回来源、批次、口径、时期起止和补位标记。频率须匹配目录，`start`、`end` 包含端点。
+- [原始记录与指纹](http://127.0.0.1:8000/api/v2/lineage/POLICY_RATE/CHN/2025-12)：默认查当前选中的记录，追加 `?batch=批次号` 核对历史。按 `sha256` 在原件目录定位文件。
+- [月度覆盖](http://127.0.0.1:8000/api/v2/coverage/CHN/2025?frequency=M)：`present` 是指定年有效期数，`count` 是全部有效期数。
+
+```bash
+curl -H 'Content-Type: application/json' http://127.0.0.1:8000/api/v2/calculate \
+  -d '{"indicator":"GDP_CONSTANT_LCU","economy":"CHN","operation":"CAGR","start":"2020","end":"2025"}'
+```
+
+`YOY`、`POP` 按日历同比、环比；`CHANGE`、`CAGR` 按区间端点；`PP_CHANGE` 为百分点；`SHARE` 以 `reference` 为分母（默认 WLD）；`REBASE` 基期为 100。`MOVING_AVG` 要求窗口完整，`RESAMPLE` 只接受 12 月或第四季度转年末。`GDP_DECOMPOSITION` 用 `GDP_CURRENT_USD`，以汇率同比参与分解。`undefined` 表示输入缺失或无法计算。页面通过 `/api/v2/analysis/{economy}/{year}/{base}/{reference}` 批量读取同一套公式的结果。
+
+## 配置等价年度补充来源
+
+假设一个已核实的年度来源与 WDI 贷款利率完全等价，准备 UTF-8 CSV（表头 `area,period,value`，地区使用 `CHN` 等统一代码，年份四位，数值为原单位）及如下映射 JSON：
+
+```json
+{"source":"EXAMPLE_LENDING","code":"LOAN","indicator":"LENDING_RATE","definition":"LENDING_RATE:1","frequency":"A","unit":"%","priority":20}
+```
+
+停服务并备份后执行 `python -m backend.store --supplement data/loan.csv --mapping data/loan.json`，再校验、重启。每个补充序列使用独立来源 ID，重复导入须包含此前所有观测。数字越小优先级越高，补充来源须排在 WDI（10）之后。此例只是格式说明，未引入新的在线机构。口径由接入者核实，程序校验声明、范围、时期和单位。政策利率不能用来补贷款利率。
 
 ## 修改字典
 

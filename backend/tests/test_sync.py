@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 def snapshot(db):
     with duckdb.connect(str(db), read_only=True) as conn:
-        return conn.sql("select * from observations cross join refresh order by indicator, region, year").fetchall()
+        return conn.sql("select indicator,economy,period,amount,batch from standard.active order by 1,2,3").fetchall()
 
 
 @pytest.mark.parametrize("case", ["duplicate", "nan", "negative_amount", "missing", "wrong_year", "wrong_series"])
@@ -14,7 +14,9 @@ def test_failed_sync_preserves_snapshot(db, rows, case):
     from backend.sync import sync
     sync(db)
     before = snapshot(db)
-    assert any(year == 2022 and value is None for _, _, year, value, _ in before)
+    assert all(period == "2023" for _, _, period, _, _ in before)
+    with duckdb.connect(str(db), read_only=True) as conn:
+        assert not conn.sql("show tables").fetchall()
     if case == "duplicate":
         rows.append(rows[0])
     elif case == "missing":
@@ -53,6 +55,22 @@ def test_labour_bounds(rows):
                 observations(catalog, rows)
         row["value"] = 100
         observations(catalog, rows)
+
+
+def test_money_and_credit_ratios(rows):
+    from backend.catalog import load_catalog
+    from backend.sync import observations
+    catalog = load_catalog()
+    for code in ["FR.INR.RINR", "FM.LBL.BMNY.ZG"]:
+        next(r for r in rows if r["indicator"]["id"] == code)["value"] = -2
+    observations(catalog, rows)
+    for code in ["FM.LBL.BMNY.GD.ZS", "FS.AST.PRVT.GD.ZS", "FD.AST.PRVT.GD.ZS"]:
+        row = next(r for r in rows if r["indicator"]["id"] == code)
+        row["value"] = -1
+        with pytest.raises(ValueError, match="无效观测值"):
+            observations(catalog, rows)
+        row["value"] = 150
+    observations(catalog, rows)
 
 
 def test_wdi_archive_filters_regions_and_preserves_missing():

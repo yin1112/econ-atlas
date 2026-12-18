@@ -1,3 +1,73 @@
+standard:
+  NY.GDP.MKTP.CD: GDP_CURRENT_USD
+  NY.GDP.MKTP.KD.ZG: GDP_REAL_GROWTH
+  SP.POP.TOTL: POPULATION
+  NY.GDP.PCAP.CD: GDP_PC_CURRENT_USD
+  NY.GDP.PCAP.KD: GDP_PC_CONSTANT_USD
+  NY.GDP.PCAP.PP.KD: GDP_PC_PPP
+  NY.GDP.MKTP.CN: GDP_CURRENT_LCU
+  NY.GDP.MKTP.KN: GDP_CONSTANT_LCU
+  NY.GDP.DEFL.ZS: GDP_DEFLATOR
+  NY.GDP.DEFL.KD.ZG: GDP_DEFLATOR_INFLATION
+  FP.CPI.TOTL: CPI
+  FP.CPI.TOTL.ZG: CPI_INFLATION
+  PA.NUS.FCRF: FX_LCU_USD
+  SL.UEM.TOTL.ZS: UNEMPLOYMENT
+  SL.TLF.CACT.ZS: PARTICIPATION
+  SL.EMP.TOTL.SP.ZS: EMPLOYMENT_RATIO
+  FR.INR.LEND: LENDING_RATE
+  FR.INR.RINR: REAL_RATE
+  FM.LBL.BMNY.ZG: BROAD_MONEY_GROWTH
+  FM.LBL.BMNY.GD.ZS: BROAD_MONEY_GDP
+  FS.AST.PRVT.GD.ZS: PRIVATE_CREDIT_GDP
+  FD.AST.PRVT.GD.ZS: BANK_PRIVATE_CREDIT_GDP
+  WS_TC: PRIVATE_NFC_CREDIT_GDP
+  WS_CBPOL: POLICY_RATE
+priorities: {WDI: 10, BIS: 10, PBOC: 10, NBS: 20, IMF_MA: 10, IMF_IR: 10}
+finance:
+  feeds:
+    PBOC: https://finance.ce.cn/bank12/scroll/202601/t20260115_2703216.shtml
+    NBS: https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html
+    IMF_MA: https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/MFS_MA/~/*.BM_MAI.XDC.A
+    IMF_IR: https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/MFS_IR/~/*.MMRT_RT_PT_A_PT.A
+  metrics:
+    CN_M2: {code: M2, title: 广义货币 M2 余额, unit: 万亿元, note: 中国年末人民币口径。}
+    CN_M2_GROWTH: {code: M2_YOY, title: M2 同比增长率, unit: "%", note: 国内年末同比，与 WDI 口径分列。}
+    CN_M1: {code: M1, title: 狭义货币 M1 余额, unit: 万亿元, note: 2025 年起采用人民银行修订口径。}
+    CN_M1_GROWTH: {code: M1_YOY, title: M1 同比增长率, unit: "%", note: 来源公布的可比口径增速。}
+    CN_M0: {code: M0, title: 流通中货币 M0 余额, unit: 万亿元, note: 年末流通中货币。}
+    CN_M0_GROWTH: {code: M0_YOY, title: M0 同比增长率, unit: "%", note: 年末同比。}
+    CN_TSF: {code: TSF, title: 社会融资规模存量, unit: 万亿元, note: 年末存量，不限于银行信贷。}
+    CN_TSF_GROWTH: {code: TSF_YOY, title: 社会融资规模存量增速, unit: "%", note: 来源公布的年末可比口径同比。}
+    CN_TSF_FLOW: {code: TSF_FLOW, title: 社会融资规模增量, unit: 万亿元, note: 全年累计融资增量。}
+    CN_LOANS: {code: RMB_LOANS, title: 人民币各项贷款余额, unit: 万亿元, note: 金融机构年末余额，不限于私人部门。}
+    IMF_BROAD_MONEY: {code: BM_MAI, title: 广义货币余额, unit: 现价本币, note: IMF MFS_MA，XDC 本币原值，不能跨币种比较金额。}
+    MONEY_MARKET_RATE: {code: MMRT_RT_PT_A_PT, title: 货币市场利率, unit: "%", note: IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。}
+  policies:
+    CHN: {institution: 中国人民银行, order: [PBOC, NBS, BIS, WDI]}
+    USA: {institution: 美联储, order: [BIS, IMF_IR, WDI]}
+    JPN: {institution: 日本银行, order: [IMF_MA, BIS, WDI, IMF_IR]}
+    KOR: {institution: 韩国银行, order: [IMF_IR, BIS, IMF_MA, WDI]}
+    IDN: {institution: 印度尼西亚银行, order: [IMF_MA, BIS, WDI, IMF_IR]}
+    CAN: {institution: 加拿大银行, order: [BIS, WDI, IMF_IR, IMF_MA]}
+    DEU: {institution: 德意志联邦银行及欧洲央行, order: [BIS, WDI]}
+    FRA: {institution: 法兰西银行及欧洲央行, order: [BIS, WDI]}
+    GBR: {institution: 英格兰银行, order: [BIS, WDI]}
+    RUS: {institution: 俄罗斯银行, order: [BIS, IMF_IR, WDI, IMF_MA]}
+    IND: {institution: 印度储备银行, order: [BIS, WDI]}
+    BRA: {institution: 巴西中央银行, order: [IMF_MA, IMF_IR, BIS, WDI]}
+    MEX: {institution: 墨西哥银行, order: [IMF_MA, IMF_IR, BIS, WDI]}
+bis:
+  areas: {CHN: CN, JPN: JP, KOR: KR, IDN: ID, USA: US, CAN: CA, DEU: DE, FRA: FR, GBR: GB, RUS: RU, IND: IN, BRA: BR, MEX: MX}
+  series:
+    - flow: WS_TC
+      frequency: Q
+      title: 私人非金融部门信贷占 GDP 比重
+      note: 季末，所有部门向私人非金融部门提供的信贷，按市场价值计量并调整统计断点。与 WDI 私人部门国内信贷口径不同。
+    - flow: WS_CBPOL
+      frequency: M
+      title: 央行政策利率
+      note: 月末政策利率，不是银行贷款利率。德国、法国使用欧元区（XM）政策利率；具体政策工具可能随时期变化。
 indicators:
   - indicator: NY.GDP.MKTP.CD
     title: 国内生产总值（现价美元）
@@ -84,6 +154,40 @@ indicators:
     unit: "%"
     note: ILO 模型估计。15 岁及以上人口中就业者的占比，比率变化不能直接解释为人数变化。
     source: https://data.worldbank.org/indicator/SL.EMP.TOTL.SP.ZS
+  - indicator: FR.INR.LEND
+    title: 贷款利率
+    unit: "%"
+    allow_empty: [WLD, EAS, ECS, NAC, SAS, LCN, DEU, FRA]
+    note: 银行满足私人部门短中期融资需求的贷款利率，贷款条件和统计方法因经济体而异。不是央行政策利率。
+    source: https://data.worldbank.org/indicator/FR.INR.LEND
+  - indicator: FR.INR.RINR
+    title: 实际利率
+    unit: "%"
+    allow_empty: [WLD, EAS, ECS, NAC, SAS, LCN, DEU, FRA]
+    note: 按 GDP 平减指数通胀调整的贷款利率，采用 WDI 公布值。可为负值，不是预期实际利率。
+    source: https://data.worldbank.org/indicator/FR.INR.RINR
+  - indicator: FM.LBL.BMNY.ZG
+    title: 广义货币增长率
+    unit: "%"
+    allow_empty: [WLD, EAS, ECS, NAC, SAS, LCN, DEU, FRA]
+    note: 广义货币余额的年度增长率，可为负值。覆盖的金融工具因经济体而异，不能直接当作新增贷款。
+    source: https://data.worldbank.org/indicator/FM.LBL.BMNY.ZG
+  - indicator: FM.LBL.BMNY.GD.ZS
+    title: 广义货币占 GDP 比重
+    unit: "%"
+    allow_empty: [ECS, DEU, FRA]
+    note: WDI 公布的广义货币相对 GDP 的规模，可超过 100%。货币存量与年度产出流量的比值不是增长率。
+    source: https://data.worldbank.org/indicator/FM.LBL.BMNY.GD.ZS
+  - indicator: FS.AST.PRVT.GD.ZS
+    title: 私人部门国内信贷占 GDP 比重
+    unit: "%"
+    note: 金融机构向私人部门提供的金融资源相对于 GDP 的规模，可含非贷款工具，部分经济体含公共企业。比重变化不等于余额变化。
+    source: https://data.worldbank.org/indicator/FS.AST.PRVT.GD.ZS
+  - indicator: FD.AST.PRVT.GD.ZS
+    title: 银行对私人部门信贷占 GDP 比重
+    unit: "%"
+    note: 除中央银行外的其他存款性公司向私人部门提供的金融资源占 GDP 的比重，与广义信贷口径重叠，不能相加。
+    source: https://data.worldbank.org/indicator/FD.AST.PRVT.GD.ZS
 regions:
   - {code: WLD, name: 世界}
   - {code: EAS, name: 东亚与太平洋, parent: WLD, note: 世界银行区域口径，含所有收入组}

@@ -2,6 +2,7 @@
 import { computed, ref, watch, toRef } from 'vue'
 import type { Study } from './metrics'
 import Trend from './Trend.vue'
+import SourceNotes from './SourceNotes.vue'
 import { display, fetchSeries, formatValue, matches, type Catalog, type Series } from './metrics'
 
 const props = defineProps<{ catalog: Catalog; initial: string; study: Study }>()
@@ -15,7 +16,7 @@ if (first && selected.value[0] !== first.code) {
 watch(selected, codes => { props.study.region = codes[0] ?? '' }, {deep:true, immediate:true})
 const query = ref('')
 const options = computed(() => economies.filter(r => matches(r, query.value)))
-const metricId = ref(props.study.metric ?? props.catalog.indicators.find(i => i.indicator === 'NY.GDP.PCAP.PP.KD')?.indicator
+const metricId = ref(props.study.metric ?? props.catalog.indicators.find(i => i.indicator === 'GDP_PC_PPP')?.indicator
   ?? props.catalog.indicators[0].indicator)
 const metric = computed(() => props.catalog.indicators.find(i => i.indicator === metricId.value)!)
 const unit = computed(() => display[metric.value.unit].label)
@@ -99,6 +100,7 @@ const common = computed(() => range.value.findLast(year => lines.value.every(l =
   <section v-else-if="!results.length" role="status">正在加载比较数据…</section>
   <section v-else-if="!years.length">尚无数据。请停止后端，在项目根目录运行 <code>python -m backend.sync</code> 后重启。</section>
   <template v-else>
+    <SourceNotes :rows="results" />
     <section class="comparison">
       <div class="meta">
         <h2>{{ metric.title }} <small>{{ unit }}</small></h2>
@@ -112,6 +114,7 @@ const common = computed(() => range.value.findLast(year => lines.value.every(l =
         </div>
       </div>
       <p>{{ metric.note }}</p>
+      <p v-for="s in results.filter(s => s.status === 'uncovered')" :key="s.region.code">{{ s.region.name }}：来源未覆盖</p>
       <div class="controls legend">
         <span v-if="common">最近共同年份：{{ common }} 年</span>
         <span v-else>所选范围内没有共同有值的年份</span>

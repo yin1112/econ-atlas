@@ -1,0 +1,329 @@
+"""One immutable, resolved read model per API process. Restart after offline refresh."""
+from collections import defaultdict
+from datetime import date, timedelta
+from functools import lru_cache
+import re
+
+import duckdb
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict
+
+from .analytics import FORMULAS, evaluate, research
+from .catalog import BisCatalog, Catalog, FinanceMetric
+from .store import initialized, resolve
+
+SIZE = {"A":1,"Q":4,"M":12}
+
+
+def ordinal(period, frequency):
+    pattern = {"A":r"\d{4}", "Q":r"\d{4}-Q[1-4]", "M":r"\d{4}-(0[1-9]|1[0-2])"}
+    if not re.fullmatch(pattern[frequency],period) or not 2000 <= int(period[:4]) <= date.today().year:
+        raise HTTPException(422,"时期超出范围或频率不符")
+    return int(period[:4])*SIZE[frequency] + (int(period[-2:].strip("Q"))-1 if frequency!="A" else 0)
+
+
+def label(n, freq):
+    year, offset = divmod(n,SIZE[freq])
+    return str(year) + {"A":"","Q":f"-Q{offset+1}","M":f"-{offset+1:02}"}[freq]
+
+
+@lru_cache(maxsize=1024)
+def boundaries(period, freq):
+    year = int(period[:4])
+    step = 12 // SIZE[freq]
+    offset = 0 if freq=="A" else (int(period[-2:].strip("Q"))-1)*step
+    end = offset+step
+    return dict(period_start=date(year,offset+1,1),
+                period_end=date(year+end//12,end%12+1,1)-timedelta(days=1))
+
+
+class Calculation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    indicator: str
+    economy: str
+    operation: str
+    end: str
+    start: str | None = None
+    reference: str = "WLD"
+    frequency: str | None = None
+
+
+class StandardService:
+    def __init__(self, db, config):
+        self.catalog = config
+        self.finance = config.finance
+        self.loaded = set()
+        self.ids = dict(config.standard)
+        self.changed = False
+        self.bis = config.bis
+        self.stamps = {"A":None,"Q":None,"M":None}
+        self.hashes = {}
+        candidates = defaultdict(list)
+        self.pending = set()
+        for source,path in [("WDI",db),("BIS",db.with_name("bis.duckdb"))]:
+            if not path.exists():
+                continue
+            with duckdb.connect(str(path),read_only=True) as conn:
+                if not initialized(conn):
+                    self.pending.add(source)
+                    continue
+                batch, stamp, raw = conn.execute("""select batch,synced_at,metadata_json
+                    from raw.batches where source=? order by rowid desc limit 1""",[source]).fetchone()
+                mapping = conn.execute("""select distinct code,indicator,priority
+                    from standard.mapping join raw.batches using(batch) where batch=?""",[batch]).fetchall()
+                for code,indicator,priority in mapping:
+                    if config.standard.get(code) != indicator or config.priorities[source] != priority:
+                        self.changed = True
+                    self.ids[code] = indicator
+                if source == "BIS":
+                    self.stamps.update(M=stamp,Q=stamp)
+                    self.bis = BisCatalog.model_validate_json(raw)
+                    self.hashes = dict(conn.execute("select code,sha256 from raw.files where batch=?",[batch]).fetchall())
+                else:
+                    self.catalog = Catalog.model_validate_json(raw)
+                    self.stamps["A"] = conn.sql("select max(synced_at) from raw.batches").fetchone()[0]
+                rows = conn.sql("""select indicator,economy,period,frequency,unit,definition,
+                    source,priority,amount as value,batch,code,area,sha256,url,origin,transformation,synced_at
+                    from standard.active""")
+                fields = rows.columns
+                for row in rows.fetchall():
+                    candidate = dict(zip(fields,row))
+                    if candidate["origin"] == "country":
+                        self.loaded.add(candidate["source"])
+                    candidates[row[:3]].append(candidate)
+        self.regions = {r.code:r for r in self.catalog.regions}
+        self.metrics = {self.ids[i.indicator]:i for i in self.catalog.indicators}
+        self.metrics.update(self.finance.metrics)
+        if self.bis:
+            self.metrics.update({self.ids[s.flow]:s for s in self.bis.series})
+        self.index = {}
+        for k, options in candidates.items():
+            ind,area,_ = k
+            policy = self.finance.policies.get(area)
+            order = policy.overrides.get(ind) if policy else None
+            if ind in self.finance.metrics:
+                metric = self.finance.metrics[ind]
+                order = policy.sources(ind,metric)
+                for p in options:
+                    if p["code"]!=metric.code or p["unit"]!=metric.unit or p["definition"]!=ind+":1":
+                        raise ValueError("国别指标映射与快照不符")
+            if order is not None:
+                options = [p for p in options if p["source"] in order]
+                if not options:
+                    continue
+                for p in options:
+                    p["priority"] = order.index(p["source"])+1
+                selected = resolve(options)
+                selected["fallback"] = selected["value"] is not None and selected["source"]!=order[0]
+                self.index[k] = selected
+                continue
+            selected = resolve(options)
+            if selected["frequency"] == "A" and selected["source"] != "WDI":
+                selected["fallback"] = True
+            self.index[k] = selected
+
+    def metadata(self, indicator, economy, frequency=None):
+        metric = self.metrics.get(indicator)
+        if metric is None or economy not in self.regions:
+            raise HTTPException(404,"未知统一指标或地区")
+        freq = metric.frequency
+        if frequency and frequency != freq:
+            raise HTTPException(422,"指标频率不符")
+        source = "WDI" if freq == "A" else "BIS"
+        if source in self.pending:
+            raise HTTPException(409,"数据格式不符，请备份移走原库并重新同步")
+        place = self.regions[economy]
+        info = dict(metric.model_dump(),indicator=indicator,region=place,synced_at=self.stamps[freq])
+        if isinstance(metric,FinanceMetric):
+            policy = self.finance.policies.get(economy)
+            sources = policy.sources(indicator,metric) if policy else []
+            applies = bool(sources)
+            primary = next((s for s in sources if s in self.loaded),None)
+            info.update(dataset=primary,source_code=metric.code,source=self.finance.feeds.get(primary),
+                        source_order=sources)
+            if applies and not primary:
+                return dict(info,status="not_synced")
+        elif freq == "A":
+            applies = metric.applies(place)
+            policy = self.finance.policies.get(economy)
+            if policy and indicator in policy.overrides:
+                info["source_order"] = policy.overrides[indicator]
+        else:
+            applies = economy in self.bis.areas
+            info.update(source=metric.source,unit="%",dataset=source,source_code=metric.flow,
+                        sha256=self.hashes.get(metric.flow),
+                        area=metric.area(self.bis.areas[economy]) if applies else None)
+        info["status"] = "not_applicable" if not applies else "available" if self.stamps[freq] else "not_synced"
+        return info
+
+    def point(self, ind, code, period):
+        row = self.index.get((ind,code,period))
+        freq = self.metrics[ind].frequency
+        return {**(row or {"indicator":ind,"economy":code,"period":period,"value":None}),
+                **boundaries(period,freq),"frequency":freq,"kind":"standard",
+                "status":"available" if row and row["value"] is not None else "missing"}
+
+    def series(self, indicator, economy, frequency=None, start=None, end=None):
+        info = self.metadata(indicator,economy,frequency)
+        freq = info["frequency"]
+        low = ordinal(start,freq) if start else 2000*SIZE[freq]
+        high = ordinal(end,freq) if end else (date.today().year+1)*SIZE[freq]-1
+        if high < low:
+            raise HTTPException(422,"区间反向")
+        points = []
+        if info["status"] == "available":
+            for n in range(low,high+1):
+                p = self.point(indicator,economy,label(n,freq))
+                if freq == "A":
+                    p["year"] = n
+                points.append(p)
+        valid = [p["period"] for p in points if p["value"] is not None]
+        if not valid and info["status"] == "available":
+            info["status"] = "missing" if start or end else "uncovered"
+        return dict(info, points=points, count=len(valid),first=valid[0] if valid else None,
+                    last=valid[-1] if valid else None)
+
+    def calculate(self, req):
+        ind,code,op = req.indicator,req.economy,req.operation
+        info = self.metadata(ind,code,req.frequency)
+        freq = info["frequency"]
+        size = SIZE[freq]
+        end = ordinal(req.end,freq)
+        start = ordinal(req.start,freq) if req.start else end-1
+        if op not in FORMULAS or start > end or info["status"] != "available":
+            raise HTTPException(422,"不支持的计算或区间")
+        if op == "PP_CHANGE" and info["unit"] != "%":
+            raise HTTPException(422,"百分点仅适用于百分数")
+        if op == "YOY":
+            start = end-size
+        if op == "POP":
+            start = end-1
+        if op in ("CAGR","CHANGE") and (not req.start or start == end):
+            raise HTTPException(422,"需要早于截止期的基期")
+
+        def point(n, metric=ind, region=code):
+            return self.point(metric,region,label(n,freq))
+
+        inputs = [point(start),point(end)]
+        unit = "百分点" if op == "PP_CHANGE" else "%"
+        if op == "GDP_DECOMPOSITION":
+            if ind != "GDP_CURRENT_USD":
+                raise HTTPException(422,"仅支持现价美元 GDP 分解")
+            inputs = [point(end,"GDP_REAL_GROWTH"),point(end,"GDP_DEFLATOR_INFLATION"),
+                      point(end-1,"FX_LCU_USD"),point(end,"FX_LCU_USD")]
+        elif op == "SHARE":
+            if info.get("economy_only") or freq != "A" or info["unit"] == "%":
+                raise HTTPException(422,"不支持跨地区占比")
+            self.metadata(ind,req.reference)
+            inputs = [point(end,ind,req.reference),point(end)]
+        elif op == "MOVING_AVG":
+            inputs = [point(n) for n in range(start,end+1)]
+            unit = info["unit"]
+        elif op == "RESAMPLE":
+            if size == 1 or (end+1)%size:
+                raise HTTPException(422,"仅支持第 4 季度或 12 月期末转年末")
+            inputs = [point(end)]
+            unit = info["unit"]
+        elif op == "REBASE":
+            unit = "基期=100"
+        values = [p["value"] for p in inputs]
+        if op == "GDP_DECOMPOSITION":
+            values = values[:2]+[evaluate("YOY",values[2:])]
+        value = evaluate(op,values,(end-start)/size)
+        return dict(kind="derived",operation=op,formula=FORMULAS[op],inputs=inputs,value=value,
+                    status="available" if value is not None else "undefined",unit=unit,
+                    period=req.end[:4] if op=="RESAMPLE" else req.end)
+
+
+def install(app, db, config):
+    router = APIRouter(prefix="/api/v2")
+    service = StandardService(db,config)
+    exclude = {"indicators":{"__all__":{"upstream_date"}}}
+    changed = service.catalog.model_dump(exclude=exclude) != config.model_dump(exclude=exclude)
+
+    @router.get("/regions")
+    def directory():
+        result = service.catalog.model_dump()
+        result["update_available"] = changed or service.changed or service.bis != config.bis
+        result["sync_failed"] = db.with_suffix(".sync-failed").exists()
+        result["synced_at"] = service.stamps["A"]
+        result["indicators"] = [dict(i,indicator=service.ids[i["indicator"]]) for i in result["indicators"]]
+        result["refresh_required"] = sorted(service.pending)
+        result["metrics"] = [dict(s.model_dump(),indicator=k) for k,s in service.metrics.items()]
+        return result
+
+    @router.get("/series")
+    @router.get("/series/{indicator}/{economy}")
+    def series(indicator: str, economy: str, frequency: str|None=None, start: str|None=None, end: str|None=None):
+        return service.series(indicator,economy,frequency,start,end)
+
+    @router.get("/lineage/{indicator}/{economy}/{period}")
+    def lineage(indicator: str,economy: str,period: str,batch: str|None=None):
+        info = service.series(indicator,economy,start=period,end=period)
+        current = info["points"][0] if info["points"] else {}
+        batch = batch or current.get("batch")
+        if not batch or info["synced_at"] is None:
+            raise HTTPException(404,"无来源记录")
+        path = db if info["frequency"]=="A" else db.with_name("bis.duckdb")
+        with duckdb.connect(str(path),read_only=True) as conn:
+            result = conn.execute("""select s.* exclude(metadata_json),r.raw_value from standard.observations s
+                join raw.observations r using(batch,code,area,period)
+                where batch=? and indicator=? and economy=? and period=?""",[batch,indicator,economy,period])
+            row = result.fetchone()
+            if not row:
+                raise HTTPException(404,"该批次无来源记录")
+            return {**dict(zip([c[0] for c in result.description],row)),**boundaries(period,info["frequency"]),
+                    "selected":current.get("batch")==batch}
+
+    @router.get("/coverage/{economy}/{year}")
+    def coverage(economy: str,year: int,frequency: str="A"):
+        if frequency not in SIZE:
+            raise HTTPException(422,"频率无效")
+        ordinal(str(year),"A")
+        rows = []
+        for ind,s in service.metrics.items():
+            if s.frequency != frequency:
+                continue
+            info = service.series(ind,economy)
+            if isinstance(s,FinanceMetric) and info["status"] == "not_applicable":
+                continue
+            present = [p for p in info.pop("points") if p["value"] is not None and p["period"].startswith(str(year))]
+            info["present"] = len(present)
+            info["selected_source"] = present[-1]["source"] if present else None
+            info["fallback"] = any(p["fallback"] for p in present)
+            if info["status"] == "available" and not info["present"]:
+                info["status"] = "missing"
+            rows.append(info)
+        path = db if frequency=="A" else db.with_name("bis.duckdb")
+        return dict(series=rows,year=year,region=service.regions[economy],synced_at=service.stamps[frequency],
+                    sync_failed=path.with_suffix(".sync-failed").exists())
+
+    @router.get("/group/finance/{economy}")
+    def finance(economy: str):
+        items = [service.series(i,economy) for i in ("PRIVATE_NFC_CREDIT_GDP","POLICY_RATE")]
+        policy = service.finance.policies.get(economy)
+        annual = []
+        failures = []
+        if policy:
+            for ind,metric in service.finance.metrics.items():
+                if policy.sources(ind,metric):
+                    annual.append(service.series(ind,economy))
+            failures = [s for s in service.finance.feeds if s in policy.order and
+                        db.with_suffix(f".{s}.sync-failed").exists()]
+        return dict(series=items,status=items[0]["status"],synced_at=service.stamps["Q"],
+                    annual=annual, policy=policy, failed_sources=failures,
+                    sync_failed=db.with_name("bis.sync-failed").exists())
+
+    @router.post("/calculate")
+    def calculate(request: Calculation):
+        return service.calculate(request)
+
+    @router.get("/analysis/{economy}/{year}/{base}/{reference}")
+    def analysis(economy: str,year: int,base: int,reference: str):
+        for code in (economy,reference):
+            service.metadata("GDP_CURRENT_USD",code)
+        for y in (year,base):
+            ordinal(str(y),"A")
+        return dict(research(service.index,economy,year,base,reference),synced_at=service.stamps["A"])
+
+    app.include_router(router)

@@ -9,7 +9,9 @@ defineEmits<{ history: [] }>()
   <div>
     <button class="history" title="查看历史趋势" @click="$emit('history')">{{ series.title }} ↗</button>
     <strong>{{ formatValue(value, series.unit) }}{{ series.unit === '%' && value != null ? '%' : '' }}</strong>
-    <small>{{ year ?? '暂无观测' }} · {{ display[series.unit].label }} · 公布值</small>
+    <small v-if="series.status === 'uncovered'">来源未覆盖</small>
+    <small v-else>{{ year ?? '暂无观测' }} · {{ display[series.unit].label }} · {{ value == null ? '年度缺失' : '公布值' }}</small>
+    <small v-for="p in series.points.filter(p=>p.year===year && p.fallback)" :key="p.year">{{ p.source }} 补位</small>
   </div>
 </template>
 

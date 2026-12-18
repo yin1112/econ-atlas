@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test'
 
 test('专题展示乘法分解、来源和缺失提示，不跨年份取基期', async ({ page }) => {
+  await page.route('**/api/v2/analysis/**',r=>r.fulfill({json:r.request().url().includes('/2022/')?
+    {yoy:{GDP_CURRENT_USD:-5,GDP_CURRENT_LCU:8,FX_LCU_USD:14.2857},delta:{CPI_INFLATION:5},
+      model:-6.29,residual:1.29,converted:-5.5}:{}}))
   const sample: Record<string, number[]> = {
-    'NY.GDP.MKTP.CD': [100, 95], 'NY.GDP.MKTP.KD.ZG': [1, 2],
-    'NY.GDP.MKTP.CN': [700, 756], 'NY.GDP.MKTP.KN': [600, 612],
-    'NY.GDP.DEFL.ZS': [100, 105], 'NY.GDP.DEFL.KD.ZG': [1, 5],
-    'FP.CPI.TOTL': [100, 109], 'FP.CPI.TOTL.ZG': [4, 9], 'PA.NUS.FCRF': [7, 8],
+    'GDP_CURRENT_USD': [100, 95], 'GDP_REAL_GROWTH': [1, 2],
+    'GDP_CURRENT_LCU': [700, 756], 'GDP_CONSTANT_LCU': [600, 612],
+    'GDP_DEFLATOR': [100, 105], 'GDP_DEFLATOR_INFLATION': [1, 5],
+    'CPI': [100, 109], 'CPI_INFLATION': [4, 9], 'FX_LCU_USD': [7, 8],
   }
   const regions = [{code:'WLD',name:'世界'}, {code:'EAS',name:'东亚与太平洋',parent:'WLD'},
     {code:'JPN',name:'日本',parent:'EAS'}]
@@ -13,8 +16,8 @@ test('专题展示乘法分解、来源和缺失提示，不跨年份取基期',
     indicator, title: indicator, unit: indicator.endsWith('ZG') ? '%' : 'USD',
     source: `https://data.worldbank.org/indicator/${indicator}`,
   }))
-  await page.route('**/api/regions', r => r.fulfill({json:{regions, indicators}}))
-  await page.route('**/api/series/**', r => {
+  await page.route('**/api/v2/regions', r => r.fulfill({json:{regions, indicators}}))
+  await page.route('**/api/v2/series/**', r => {
     const [id, code] = r.request().url().split('/').slice(-2)
     const points = [null, ...sample[id], null].map((value, i) => ({year:2020+i, value}))
     return r.fulfill({json:{...indicators.find(i=>i.indicator===id),region:regions.find(p=>p.code===code),
@@ -38,6 +41,9 @@ test('专题展示乘法分解、来源和缺失提示，不跨年份取基期',
   await expect(page.locator('main')).not.toContainText('1/0')
   await page.getByRole('button',{name:'经济体画像'}).click()
   await expect(page.getByText(/快照缺少画像/)).toBeVisible()
+  await page.getByRole('button',{name:'专题研究'}).click()
+  await page.getByRole('button',{name:'货币、利率与信贷'}).click()
+  await expect(page.getByText(/快照缺少金融/)).toBeVisible()
   await page.setViewportSize({width:375,height:800})
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })

@@ -13,9 +13,26 @@ def render(catalog: Catalog) -> str:
                    "人": "百万人（原值除以 10⁶）"}.get(i.unit, i.unit)
         scope = "仅经济体" if i.economy_only else "世界、区域及经济体"
         lines.extend([
-            f"## {i.title}", "", f"[世界银行 · {i.indicator}]({i.source})",
+            f"## {i.title}", "", f"统一编码：`{catalog.standard[i.indicator]}`。", "",
+            f"[世界银行 {i.dataset} · {i.source_code}]({i.source})",
             "", f"频率：年度。适用范围：{scope}。原始单位：{i.unit}。图表单位：{display}。", "", i.note, "",
         ])
+        if i.allow_empty:
+            lines.extend([f"经核实允许来源未覆盖的地区：{'、'.join(i.allow_empty)}。实际覆盖以快照为准。", ""])
+    if catalog.bis:
+        for s in catalog.bis.series:
+            frequency = "季度" if s.frequency == "Q" else "月度"
+            lines.extend([f"## {s.title}", "", f"统一编码：`{catalog.standard[s.flow]}`。", "",
+                          f"[国际清算银行 BIS · {s.flow}]({s.source})",
+                          "", f"频率：{frequency}。适用范围：经济体。单位：%（原值）。", "", s.note, ""])
+    for key,m in catalog.finance.metrics.items():
+        sources = "、".join(f"[{s}]({catalog.finance.feeds[s]})" for s in sorted(m.feeds()))
+        lines.extend([f"## {m.title}", "", f"统一编码：`{key}`。来源：{sources}。年度 · {m.unit}。", "", m.note, ""])
+    lines += ["## 国别金融来源", "", "仅在相同指标内按下列顺序取值。参考机构不代表直接接入。", "",
+              "| 经济体 | 本地参考机构 | 已配置来源 |","| --- | --- | --- |"]
+    for economy,p in catalog.finance.policies.items():
+        lines.append(f"| {economy} | {p.institution} | {' → '.join(p.order)} |")
+    lines.append("")
     lines += [
         "## 地区口径", "",
         "| 代码 | 地区 | 上级 | 说明 |", "| --- | --- | --- | --- |",

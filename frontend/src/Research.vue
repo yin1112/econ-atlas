@@ -1,22 +1,24 @@
 <script setup lang="ts">
 import { computed, ref, watch, toRefs } from 'vue'
 import type { Study } from './metrics'
-import { annualized, change, ratio100, reconstruct } from './calculations'
+import { useAnalysis } from './analysis'
 import { fetchSeries, type Catalog, type Series } from './metrics'
 import Trend from './Trend.vue'
+import SourceNotes from './SourceNotes.vue'
 
 const props = defineProps<{ catalog: Catalog; study: Study }>()
 const economies = props.catalog.regions.filter(r => r.parent && r.parent !== 'WLD')
 const { region, year, base } = toRefs(props.study)
 const place = computed(() => economies.find(r => r.code === region.value))
 const ids = {
-  usd: 'NY.GDP.MKTP.CD', real: 'NY.GDP.MKTP.KD.ZG',
-  nominal: 'NY.GDP.MKTP.CN', constant: 'NY.GDP.MKTP.KN',
-  deflator: 'NY.GDP.DEFL.ZS', prices: 'NY.GDP.DEFL.KD.ZG',
-  cpi: 'FP.CPI.TOTL', inflation: 'FP.CPI.TOTL.ZG', fx: 'PA.NUS.FCRF',
+  usd: 'GDP_CURRENT_USD', real: 'GDP_REAL_GROWTH',
+  nominal: 'GDP_CURRENT_LCU', constant: 'GDP_CONSTANT_LCU',
+  deflator: 'GDP_DEFLATOR', prices: 'GDP_DEFLATOR_INFLATION',
+  cpi: 'CPI', inflation: 'CPI_INFLATION', fx: 'FX_LCU_USD',
 }
 const supported = Object.values(ids).every(id => props.catalog.indicators.some(i => i.indicator === id))
 const retry = ref(0)
+const { stats, calculationFailed } = useAnalysis(props.study,props.catalog,retry,supported)
 const failed = ref(false)
 const data = ref<Series[]>()
 const years = computed(() => data.value?.[0]?.points.map(p => p.year) ?? [])
@@ -50,12 +52,12 @@ function at(id: string, y = year.value) {
   return values.value.get(id)?.get(y) ?? null
 }
 function yoy(id: string) {
-  return change(at(id), at(id, year.value - 1))
+  return stats.value.yoy?.[id] ?? null
 }
 const usd = computed(() => yoy(ids.usd))
 const fx = computed(() => yoy(ids.fx))
-const model = computed(() => reconstruct(at(ids.real), at(ids.prices), fx.value))
-const residual = computed(() => usd.value == null || model.value == null ? null : usd.value - model.value)
+const model = computed(() => stats.value.model ?? null)
+const residual = computed(() => stats.value.residual ?? null)
 const cards = computed(() => [
   { label: '美元 GDP 同比', value: usd.value, kind: '计算值' },
   { label: '实际 GDP 增速', value: at(ids.real), kind: '公布值' },
@@ -63,12 +65,10 @@ const cards = computed(() => [
   { label: '本币/美元变动', value: fx.value, kind: '计算值' },
 ])
 const period = computed(() => {
-  const now = at(ids.constant)
-  const then = year.value === base.value ? null : at(ids.constant, base.value)
   return [
-    { label: '实际产出累计增长', value: change(now, then) },
-    { label: '实际产出年均复合增长', value: annualized(now, then, year.value - base.value) },
-    { label: `${year.value} 年美元 GDP 占世界比重`, value: ratio100(at(ids.usd), at('world')) },
+    { label: '实际产出累计增长', value: stats.value.change ?? null },
+    { label: '实际产出年均复合增长', value: stats.value.cagr ?? null },
+    { label: `${year.value} 年美元 GDP 占世界比重`, value: stats.value.world ?? null },
   ]
 })
 function percent(value: number | null, suffix = '%') {
@@ -83,17 +83,16 @@ const reading = computed(() => {
 })
 const inflationReading = computed(() => {
   const current = at(ids.inflation)
-  const previous = at(ids.inflation, year.value - 1)
-  if (current == null || previous == null) return '缺少当年或上年通胀率，无法判断通胀加速或放缓。'
-  const delta = current - previous
+  const delta = stats.value.delta?.[ids.inflation]
+  if (current == null || delta == null) return '缺少当年或上年通胀率，无法判断通胀加速或放缓。'
   const comparison = delta === 0 ? '通胀率持平' :
     `通胀率${delta > 0 ? '上升' : '下降'} ${percent(Math.abs(delta), ' 个百分点')}`
   return `与上年相比，${comparison}；居民消费价格水平${current > 0 ? '上涨' : current < 0 ? '下降' : '持平'}。`
 })
-const converted = computed(() => reconstruct(yoy(ids.nominal), 0, fx.value))
+const converted = computed(() => stats.value.converted ?? null)
 function line(id: string, name: string, color: string, rebase = false) {
   return { name, color, points: years.value.filter(y => y >= base.value && y <= year.value).map(y => ({
-    year: y, value: rebase ? ratio100(at(id, y), at(id, base.value)) : at(id, y),
+    year: y, value: rebase ? stats.value.rebased?.[id]?.[y] ?? null : at(id, y),
   })) }
 }
 const charts = computed(() => [
@@ -123,10 +122,11 @@ const versions = computed(() => new Set(data.value?.map(s => s.upstream_date ?? 
         </select></label>
       </template>
     </section>
-    <section v-if="failed" role="alert">无法读取同一快照的研究数据。<button @click="retry++">重试</button></section>
+    <section v-if="failed || calculationFailed" role="alert">无法读取同一快照的研究数据。<button @click="retry++">重试</button></section>
     <section v-else-if="!data" role="status">正在核对年度序列…</section>
     <section v-else-if="!years.length">尚无数据，请先运行 <code>python -m backend.sync</code>。</section>
     <template v-else>
+      <SourceNotes :rows="data" />
       <section>
         <small>{{ place?.name }} · {{ year }} 年 / 对比 {{ year - 1 }} 年</small>
         <h2>美元 GDP 和实际产出变化方向一致吗？</h2>

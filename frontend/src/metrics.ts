@@ -1,9 +1,9 @@
 export type Unit = keyof typeof display
-export type Point = { year: number; value: number | null }
+export type Point = { year: number; value: number | null; fallback?:boolean; source?:string; batch?:string }
 export type Region = { code: string; name: string; note?: string; parent?: string }
 export type Metric = { indicator: string; title: string; note: string; source: string; unit: Unit;
   economy_only?: boolean; upstream_date?: string | null }
-export type Catalog = { regions: Region[]; indicators: Metric[]; legacy: boolean; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
+export type Catalog = { regions: Region[]; indicators: Metric[]; refresh_required?:string[]; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
 export type Study = {
   region: string; year: number; base: number; reference: string
   peers: string[]; metric?: string; start?: number; end?: number
@@ -29,7 +29,7 @@ export const display = {
 
 export async function fetchSeries(pairs: [string, string][], signal: AbortSignal, snapshot?: string | null): Promise<Series[]> {
   const data = await Promise.all(pairs.map(async ([indicator, code]) => {
-    const response = await fetch(`/api/series/${indicator}/${code}`, { signal })
+    const response = await fetch(`/api/v2/series/${indicator}/${code}`, { signal })
     if (!response.ok) throw new Error('序列请求失败')
     return await response.json() as Series
   }))

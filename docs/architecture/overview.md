@@ -37,6 +37,18 @@
 
 按[共享上下文决策](decisions/005-profile.md)核对目录与序列快照，复用画像和专题证据。见[版本规格](../superpowers/specs/2026-12-18-v0.5-design.md)。
 
+## v0.6：货币与金融
+
+按[来源序列与覆盖决策](decisions/006-coverage.md)隔离金融共同年与核心画像年份，保留旧快照校验。见[版本规格](../superpowers/specs/2026-12-18-v0.6-design.md)。
+
+## v0.6.1：BIS
+
+按[独立快照决策](decisions/007-bis.md)支持月度、季度原始时期，见[规格](../superpowers/specs/2026-12-18-bis-design.md)。
+
+## v0.7：统一数据服务
+
+当前访问路径以 [ADR 008](decisions/008-standard.md) 为准：两个来源各自归档，统一观测经过来源选择后提供给所有页面与后端计算。上文各版描述记录当时的实现。
+
 ## 文档与迭代
 
 中文 Markdown 与代码同仓，MkDocs Material 构建可搜索文档。README 提供启动入口；ROADMAP 记录版本目标；CHANGELOG 记录已交付变化。`docs/` 维护产品范围、架构、指标解读和运维手册。重要技术取舍追加 ADR，旧决策标注替代关系。指标字典由 `catalog/` 生成，禁止手写重复口径。

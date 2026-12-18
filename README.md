@@ -1,10 +1,12 @@
 # Econ Atlas · 经济图谱
 
-在本机查询世界、5 个区域及 13 个经济体的世界银行数据。同步后可离线使用。「地区概览」支持 16 项指标，其中 5 项仅适用于经济体。「经济体比较」可选最多 5 个经济体。进入「经济体画像」选择中国、2024 年，查看增长、价格与就业，点击公布指标查看历史，或进入就业和汇率专题核对证据。
+在本机查询世界、5 个区域及 13 个经济体的世界银行数据。同步后可离线使用。「地区概览」支持 22 项指标，其中 5 项仅适用于经济体。「经济体比较」可选最多 5 个经济体。进入「经济体画像」选择韩国、2024 年，打开「货币、利率与信贷」核对金融条件、增长与通胀。在「数据覆盖」查看各项来源的起止年与缺口。
 
-升级到 v0.5：先停 API、备份旧库，再在项目根目录执行 `python -m backend.sync`，重启 API 并刷新页面。同步前仍可按旧目录查询。详见[升级与恢复](docs/operations.md)。
+v0.7 统一查询 WDI 年度指标和国际清算银行 BIS 季末信贷占比、月末政策利率。所有业务调用使用 `/api/v2` 和[统一编码](docs/data/indicators.md)。首次升级先停 API，备份并移走两份原库，按下方命令重新同步。详见[升级、补位与恢复](docs/operations.md)。
 
 ## 初次运行
+
+已有 v0.7 数据时，停 API、备份后运行 `python -m backend.country`，再校验并重启。选择「经济体画像 → 中国 → 2025」查人民银行和统计局指标；切换韩国查 IMF 市场利率。13 个经济体的[来源策略](docs/data/indicators.md#国别金融来源)按指标生效。
 
 需要 Conda、Node.js 22.12+ 和 npm。在仓库根目录运行：
 
@@ -14,6 +16,9 @@ conda activate econ-atlas
 python -m pip install -r requirements.txt
 npm --prefix frontend ci
 python -m backend.sync
+python -m backend.bis
+python -m backend.country
+python -m backend.store --verify
 ```
 
 在三个终端从根目录分别启动，Python 命令前都执行 `conda activate econ-atlas`。

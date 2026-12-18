@@ -6,9 +6,9 @@ const regions = [
   { code: 'EAS', name: '东亚与太平洋', parent: 'WLD' },
   { code: 'CHN', name: '中国', parent: 'EAS' },
 ]
-const amount = { indicator: 'NY.GDP.MKTP.CD', title: '国内生产总值（现价美元）',
+const amount = { indicator: 'GDP_CURRENT_USD', title: '国内生产总值（现价美元）',
   source: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.CD', unit: 'USD' }
-const growth = { indicator: 'NY.GDP.MKTP.KD.ZG', title: '实际 GDP 增速', unit: '%',
+const growth = { indicator: 'GDP_REAL_GROWTH', title: '实际 GDP 增速', unit: '%',
   source: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG' }
 const catalog = { regions, indicators: [amount, growth] }
 function series(code: string, rate = false) {
@@ -21,8 +21,8 @@ function series(code: string, rate = false) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/regions', route => route.fulfill({ json: catalog }))
-  await page.route('**/api/series/**', route =>
+  await page.route('**/api/v2/regions', route => route.fulfill({ json: catalog }))
+  await page.route('**/api/v2/series/**', route =>
     route.fulfill({ json: series(route.request().url().slice(-3), route.request().url().includes(growth.indicator)) }))
 })
 
@@ -35,8 +35,8 @@ test('不同截止年按年份对齐，负增长和零保留', async ({ page }) 
   }
 })
 
-test('旧快照仍显示金额并提示升级', async ({ page }) => {
-  await page.route('**/api/regions', route => route.fulfill({ json: { regions, indicators: [amount], legacy: true } }))
+test('目录已变化时显示当前快照并提示刷新', async ({ page }) => {
+  await page.route('**/api/v2/regions', route => route.fulfill({ json: { regions, indicators: [amount], update_available: true } }))
   await page.goto('/')
   await expect(page.locator('table')).toContainText('3.000')
   await expect(page.getByText('python -m backend.sync')).toBeVisible()
@@ -56,13 +56,13 @@ test('逐级切换，图表与表格共用序列，缺失不是零', async ({ pa
 })
 
 test('首次无数据给出同步命令', async ({ page }) => {
-  await page.route('**/api/series/**', route => route.fulfill({ json: { points: [] } }))
+  await page.route('**/api/v2/series/**', route => route.fulfill({ json: { points: [] } }))
   await page.goto('/')
   await expect(page.getByText('python -m backend.sync')).toBeVisible()
 })
 
 test('网络故障可重试', async ({ page }) => {
-  await page.route('**/api/regions', route => route.abort(), { times: 1 })
+  await page.route('**/api/v2/regions', route => route.abort(), { times: 1 })
   await page.goto('/')
   await page.getByRole('button', { name: '重试' }).click()
   await expect(page.locator('table')).toBeVisible()
@@ -71,12 +71,12 @@ test('网络故障可重试', async ({ page }) => {
 test('旧请求不会覆盖新地区', async ({ page }) => {
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
-  await page.route('**/api/series/**/EAS', async route => {
+  await page.route('**/api/v2/series/**/EAS', async route => {
     await gate
     await route.fulfill({ json: series('EAS') })
   })
   await page.goto('/')
-  const sent = page.waitForRequest('**/api/series/**/EAS')
+  const sent = page.waitForRequest('**/api/v2/series/**/EAS')
   await page.getByRole('button', { name: '东亚与太平洋' }).click()
   const request = await sent
   await page.getByRole('button', { name: '中国' }).click()
@@ -89,10 +89,10 @@ test('旧请求不会覆盖新地区', async ({ page }) => {
 test('跨区域搜索和 PPP 对照按共同年份计算，缺年不借值', async ({ page }) => {
   const places = [...regions, { code: 'NAC', name: '北美洲', parent: 'WLD' },
     { code: 'USA', name: '美国', parent: 'NAC' }, { code: 'JPN', name: '日本', parent: 'EAS' }]
-  const ppp = { indicator: 'NY.GDP.PCAP.PP.KD', title: '人均 GDP（购买力平价 PPP）',
+  const ppp = { indicator: 'GDP_PC_PPP', title: '人均 GDP（购买力平价 PPP）',
     unit: '2021年不变国际元/人', note: '国际元不是可兑换美元', source: 'https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD' }
-  await page.route('**/api/regions', route => route.fulfill({ json: { regions: places, indicators: [amount, growth, ppp] } }))
-  await page.route('**/api/series/**', route => {
+  await page.route('**/api/v2/regions', route => route.fulfill({ json: { regions: places, indicators: [amount, growth, ppp] } }))
+  await page.route('**/api/v2/series/**', route => {
     const [id, code] = route.request().url().split('/').slice(-2)
     const metric = [amount, growth, ppp].find(i => i.indicator === id)!
     return route.fulfill({ json: { ...metric, region: places.find(r => r.code === code), synced_at: '2026-01-01',

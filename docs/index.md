@@ -5,6 +5,10 @@ Econ Atlas 帮助个人研究者查询经济数据，围绕研究问题核对证
 - **从数据出发**：在[指标字典](data/indicators.md)核对单位和来源，再进入本地应用查数。
 - **从问题出发**：在[研究场景清单](scenarios/index.md)选择问题，查看分析步骤和当前缺少的证据。
 
+## 贷款利率下降，信贷占比是否会上升？
+
+打开[研究界面](http://127.0.0.1:5173)，选择「经济体画像」中的韩国、2024 年，进入「货币、利率与信贷」。结合[韩国案例](scenarios/finance.md)分别核对 BIS 月末政策利率、季末信贷占比和 WDI 年度变化。其他地区可先查「数据覆盖」。
+
 ## 经济增长和失业率下降是否意味着就业改善？
 
 进入[经济体画像](http://127.0.0.1:5173)，选择中国、2024 年。从「经济增长与就业」核对三项比率的分母与变化，参阅 [SC-006](scenarios/employment.md)。
@@ -30,4 +34,4 @@ Econ Atlas 帮助个人研究者查询经济数据，围绕研究问题核对证
 - [指标字典](data/indicators.md)：来源、单位、统计口径。
 - [操作手册](operations.md)：同步、恢复、更新字典。
 - [总体设计](architecture/overview.md)及[架构决策](architecture/decisions/001-snapshot.md)：产品范围和技术取舍。
-- [v0.5 规格](superpowers/specs/2026-12-18-v0.5-design.md)与[实施记录](superpowers/plans/2026-12-18-v0.5.md)：验收条件、任务和结果。
+- [v0.6 规格](superpowers/specs/2026-12-18-v0.6-design.md)与[实施记录](superpowers/plans/2026-12-18-v0.6.md)：验收条件、任务和结果。
