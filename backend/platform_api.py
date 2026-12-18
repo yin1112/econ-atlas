@@ -1,17 +1,20 @@
 """One immutable, resolved read model per API process. Restart after offline refresh."""
 from collections import defaultdict
-from datetime import date, timedelta
+from copy import copy
+from dataclasses import asdict
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from typing import Literal
 import re
 
 import duckdb
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from .analytics import FORMULAS, evaluate, research
 from .catalog import BisCatalog, Catalog, FinanceMetric
 from .store import initialized, resolve
+from .vintages import ReleaseMetric, freeze, load_releases, released_index
 
 SIZE = {"A":1,"Q":4,"M":12}
 
@@ -132,6 +135,25 @@ class StandardService:
                 selected["fallback"] = True
             self.index[k] = selected
 
+        self.releases = load_releases(db)
+        self.release_areas = defaultdict(set)
+        for row in self.releases:
+            ind = row["indicator"]
+            self.release_areas[ind].add(row["economy"])
+            self.metrics[ind] = ReleaseMetric(title=row.get("title",ind),unit=row["unit"],frequency=row["frequency"])
+        self.batches = sorted({p["batch"] for p in self.index.values()} | {p["batch"] for p in self.releases})
+        self.policy = dict(model="0.9",catalog=str(config))
+        self.orders = {k:v.overrides for k,v in self.finance.policies.items()}
+
+    def at(self,mode="latest",as_of=None,snapshot_id=None):
+        view = copy(self)
+        view.snapshot = freeze(mode,as_of,self.batches,self.policy)
+        if snapshot_id and snapshot_id != view.snapshot.snapshot_id:
+            raise HTTPException(409,"快照不可用，请重新选择")
+        view.index = {} if as_of else self.index.copy()
+        view.index.update(released_index(self.releases,view.snapshot,self.orders))
+        return view
+
     def metadata(self, indicator, economy, frequency=None):
         metric = self.metrics.get(indicator)
         if metric is None or economy not in self.regions:
@@ -144,6 +166,9 @@ class StandardService:
             raise HTTPException(409,"数据格式不符，请备份移走原库并重新同步")
         place = self.regions[economy]
         info = dict(metric.model_dump(),indicator=indicator,region=place,synced_at=self.stamps[freq])
+        if isinstance(metric,ReleaseMetric):
+            return dict(info,status="available" if economy in self.release_areas[indicator] else "not_applicable",
+                        dataset="发布档案",source_code=indicator)
         if indicator in self.profile:
             stamp = self.profile_stamps.get(metric.feed)
             applies = freq == "A" and metric.feed not in ("FISCAL","BEA") or economy in self.bis.areas
@@ -177,7 +202,8 @@ class StandardService:
     def point(self, ind, code, period):
         row = self.index.get((ind,code,period))
         freq = self.metrics[ind].frequency
-        return {**(row or {"indicator":ind,"economy":code,"period":period,"value":None}),
+        reason = "unknown_vintage" if self.snapshot.as_of and ind not in self.release_areas else "missing"
+        return {**(row or {"indicator":ind,"economy":code,"period":period,"value":None,"reason":reason}),
                 **boundaries(period,freq),"frequency":freq,"kind":"standard",
                 "status":"available" if row and row["value"] is not None else "missing"}
 
@@ -255,12 +281,21 @@ class StandardService:
 
 def install(app, db, config):
     router = APIRouter(prefix="/api/v2")
-    service = StandardService(db,config)
+    base = StandardService(db,config)
+    service = base.at()
+
+    def context(mode: str="latest", as_of: datetime|None=None, snapshot_id: str|None=None):
+        if (mode,as_of,snapshot_id)==("latest",None,None):
+            return service
+        try:
+            return base.at(mode,as_of,snapshot_id)
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
     exclude = {"indicators":{"__all__":{"upstream_date"}}}
     changed = service.catalog.model_dump(exclude=exclude) != config.model_dump(exclude=exclude)
 
     @router.get("/regions")
-    def directory():
+    def directory(service=Depends(context)):
         result = service.catalog.model_dump()
         result["update_available"] = changed or service.changed or service.bis != config.bis
         result["sync_failed"] = db.with_suffix(".sync-failed").exists()
@@ -268,12 +303,12 @@ def install(app, db, config):
         result["indicators"] = [dict(i,indicator=service.ids[i["indicator"]]) for i in result["indicators"]]
         result["refresh_required"] = sorted(service.pending)
         result["metrics"] = [dict(s.model_dump(),indicator=k) for k,s in service.metrics.items()]
-        return result
+        return {**result,**asdict(service.snapshot)}
 
     @router.get("/profile/{economy}/{year}")
     def profile(economy: str, year: int, reference: str = "WLD",
                 window: Literal["5","10","all"] = "5",
-                policy: Literal["fixed","common","latest"] = "fixed"):
+                policy: Literal["fixed","common","latest"] = "fixed",service=Depends(context)):
         from .profile import build_profile
         ordinal(str(year),"A")
         if economy not in service.bis.areas or reference not in service.regions:
@@ -281,18 +316,24 @@ def install(app, db, config):
         result = build_profile(service,economy,year,reference,window,policy)
         result["failed_feeds"] = sorted(feed for feed in {m.feed for m in service.profile.values()}
                                         if db.with_suffix(f".{feed}.sync-failed").exists())
-        return result
+        return {**result,**asdict(service.snapshot)}
 
     @router.get("/series")
     @router.get("/series/{indicator}/{economy}")
-    def series(indicator: str, economy: str, frequency: str|None=None, start: str|None=None, end: str|None=None):
-        return service.series(indicator,economy,frequency,start,end)
+    def series(indicator: str, economy: str, frequency: str|None=None, start: str|None=None, end: str|None=None,service=Depends(context)):
+        return {**service.series(indicator,economy,frequency,start,end),**asdict(service.snapshot)}
 
     @router.get("/lineage/{indicator}/{economy}/{period}")
-    def lineage(indicator: str,economy: str,period: str,batch: str|None=None):
+    def lineage(indicator: str,economy: str,period: str,batch: str|None=None,service=Depends(context)):
         info = service.series(indicator,economy,start=period,end=period)
         current = info["points"][0] if info["points"] else {}
         batch = batch or current.get("batch")
+        if indicator in service.release_areas:
+            if not batch or batch != current.get("batch"):
+                raise HTTPException(404,"该时点无有效发布")
+            return {**current,**asdict(service.snapshot),"raw_value":current["value"],"selected":True}
+        if service.snapshot.as_of:
+            raise HTTPException(404,"缺少发布版本")
         if not batch or info["synced_at"] is None:
             raise HTTPException(404,"无来源记录")
         path = db if info["frequency"]=="A" or indicator in service.profile else db.with_name("bis.duckdb")
@@ -304,10 +345,10 @@ def install(app, db, config):
             if not row:
                 raise HTTPException(404,"该批次无来源记录")
             return {**dict(zip([c[0] for c in result.description],row)),**boundaries(period,info["frequency"]),
-                    "selected":current.get("batch")==batch}
+                     "selected":current.get("batch")==batch,**asdict(service.snapshot)}
 
     @router.get("/coverage/{economy}/{year}")
-    def coverage(economy: str,year: int,frequency: str="A"):
+    def coverage(economy: str,year: int,frequency: str="A",service=Depends(context)):
         if frequency not in SIZE:
             raise HTTPException(422,"频率无效")
         ordinal(str(year),"A")
@@ -316,7 +357,7 @@ def install(app, db, config):
             if s.frequency != frequency:
                 continue
             info = service.series(ind,economy)
-            if isinstance(s,FinanceMetric) and info["status"] == "not_applicable":
+            if isinstance(s,(FinanceMetric,ReleaseMetric)) and info["status"] == "not_applicable":
                 continue
             present = [p for p in info.pop("points") if p["value"] is not None and p["period"].startswith(str(year))]
             info["present"] = len(present)
@@ -327,10 +368,10 @@ def install(app, db, config):
             rows.append(info)
         path = db if frequency=="A" else db.with_name("bis.duckdb")
         return dict(series=rows,year=year,region=service.regions[economy],synced_at=service.stamps[frequency],
-                    sync_failed=path.with_suffix(".sync-failed").exists())
+                    sync_failed=path.with_suffix(".sync-failed").exists(),**asdict(service.snapshot))
 
     @router.get("/group/finance/{economy}")
-    def finance(economy: str):
+    def finance(economy: str,service=Depends(context)):
         items = [service.series(i,economy) for i in ("PRIVATE_NFC_CREDIT_GDP","POLICY_RATE")]
         policy = service.finance.policies.get(economy)
         annual = []
@@ -343,18 +384,18 @@ def install(app, db, config):
                         db.with_suffix(f".{s}.sync-failed").exists()]
         return dict(series=items,status=items[0]["status"],synced_at=service.stamps["Q"],
                     annual=annual, policy=policy, failed_sources=failures,
-                    sync_failed=db.with_name("bis.sync-failed").exists())
+                    sync_failed=db.with_name("bis.sync-failed").exists(),**asdict(service.snapshot))
 
     @router.post("/calculate")
-    def calculate(request: Calculation):
-        return service.calculate(request)
+    def calculate(request: Calculation,service=Depends(context)):
+        return {**service.calculate(request),**asdict(service.snapshot)}
 
     @router.get("/analysis/{economy}/{year}/{base}/{reference}")
-    def analysis(economy: str,year: int,base: int,reference: str):
+    def analysis(economy: str,year: int,base: int,reference: str,service=Depends(context)):
         for code in (economy,reference):
             service.metadata("GDP_CURRENT_USD",code)
         for y in (year,base):
             ordinal(str(y),"A")
-        return dict(research(service.index,economy,year,base,reference),synced_at=service.stamps["A"])
+        return dict(research(service.index,economy,year,base,reference),synced_at=service.stamps["A"],**asdict(service.snapshot))
 
     app.include_router(router)
