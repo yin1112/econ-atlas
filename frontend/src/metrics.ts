@@ -3,7 +3,7 @@ export type Point = { year: number; value: number | null; fallback?:boolean; sou
 export type Region = { code: string; name: string; note?: string; parent?: string }
 export type Metric = { indicator: string; title: string; note: string; source: string; unit: Unit;
   economy_only?: boolean; upstream_date?: string | null }
-export type Catalog = { regions: Region[]; indicators: Metric[]; refresh_required?:string[]; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
+export type Catalog = { regions: Region[]; indicators: Metric[]; snapshot_id?:string; refresh_required?:string[]; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
 export type Study = {
   policy?: string; window?: string
   region: string; year: number; base: number; reference: string

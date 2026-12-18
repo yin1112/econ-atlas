@@ -16,6 +16,7 @@ const sample: Record<string, [string, number, number | null]> = {
   'BANK_PRIVATE_CREDIT_GDP':['银行对私人部门信贷占 GDP 比重',130,124],
 }
 test.beforeEach(async ({page}) => {
+  await page.route('**/api/v2/cycle*/**',r=>r.fulfill({json:{clock:{phase:'暂无法判断'},indices:{},dimensions:{},gaps:[]}}))
   await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{groups:[],covered:0,total:0}}))
   await page.route('**/api/v2/analysis/**',r=>{
     const [economy,y] = r.request().url().split('/').slice(-4)

@@ -7,7 +7,7 @@ from .platform_api import install
 
 
 def create_app(db: Path) -> FastAPI:
-    app = FastAPI(title="Econ Atlas", version="0.8.0")
+    app = FastAPI(title="Econ Atlas", version="0.9.0")
 
     @app.get("/api/health")
     def health():

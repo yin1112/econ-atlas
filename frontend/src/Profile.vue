@@ -7,6 +7,7 @@ import SourceNotes from './SourceNotes.vue'
 import FinancePanel from './FinancePanel.vue'
 import Trend from './Trend.vue'
 import ProfileBoard from './ProfileBoard.vue'
+import CyclePanel from './CyclePanel.vue'
 
 const props = defineProps<{ catalog: Catalog; study: Study; mode:'profile'|'labour'|'finance' }>()
 const emit = defineEmits<{ open: [mode:'research'|'labour'|'finance'|'overview', indicator?:string] }>()
@@ -145,6 +146,7 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
       </select></label>
     </section>
     <ProfileBoard v-if="profile" :study="study" :policy="policy" :stamp="catalog.synced_at" />
+    <CyclePanel v-if="profile" :study="study" :policy="policy" :places="economies" :snapshot="catalog.snapshot_id" />
     <FinancePanel v-if="finance" :region="region" :year="year" :base="base" />
     <section v-if="failed || calculationFailed" role="alert">读取失败或快照已变化，请重试或刷新页面。<button @click="retry++">重试</button></section>
     <section v-else-if="!rows" role="status">正在读取年度数据…</section>

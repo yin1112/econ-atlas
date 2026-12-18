@@ -136,6 +136,7 @@ class StandardService:
             self.index[k] = selected
 
         self.releases = load_releases(db)
+        self.groups = config.cycle["groups"]
         self.release_areas = defaultdict(set)
         for row in self.releases:
             ind = row["indicator"]
@@ -397,5 +398,24 @@ def install(app, db, config):
         for y in (year,base):
             ordinal(str(y),"A")
         return dict(research(service.index,economy,year,base,reference),synced_at=service.stamps["A"],**asdict(service.snapshot))
+
+    @router.get("/cycle/{economy}/{quarter}")
+    def cycle_view(economy:str,quarter:str,service=Depends(context)):
+        from .cycle import cycle
+        ordinal(quarter,"Q")
+        return cycle(service,economy,quarter,service.snapshot)
+
+    @router.get("/cycle-history/{economy}")
+    def history_view(economy:str,start:str,end:str,service=Depends(context)):
+        from .cycle_history import history
+        if ordinal(start,"Q")>ordinal(end,"Q"):
+            raise HTTPException(422,"区间反向")
+        return history(service,economy,start,end)
+
+    @router.get("/cycle-compare")
+    def compare_view(economies:str,quarter:str,service=Depends(context)):
+        from .cycle import compare
+        ordinal(quarter,"Q")
+        return compare(service,economies.split(","),quarter)
 
     app.include_router(router)
