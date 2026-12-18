@@ -31,6 +31,14 @@ v0.7 只提供统一数据服务。首次从早期版本升级，先停 API，�
 
 `catalog/atlas.yml` 的 `finance.policies` 按经济体配置。`order` 只对适用来源排序；可在单个经济体下写 `overrides: {CN_M2: [PBOC, NBS]}`。已通过下文等价检查并导入的补充来源也可指定如 `overrides: {LENDING_RATE: [EXAMPLE_LENDING, WDI]}`，仅列出的来源参加该项选择。调整后生成字典，新增覆盖时重新同步，重启服务。中国解析器限定 2025 年两份报告，新增年份需接入相应报告并保留历史。其他经济体参考机构名称不代表已直连。
 
+## 经济周期与历史时点
+
+停 API，备份 `data/atlas.duckdb`、`data/bis.duckdb`、`data/cycle.duckdb`、`data/raw/` 和 `catalog/atlas.yml`。运行 `python -m backend.cycle_sync`（当前月季数据及两份 BEA 公报）、`python -m backend.cycle_sync --archives`（美国历史采样）。独立文件分事务入库，失败时命令报告 URL，已通过的文件保留；重试后运行 `python -m backend.store --verify`，重启 API，刷新页面。恢复时停服务还原整套备份。
+
+在[周期接口](http://127.0.0.1:8000/api/v2/cycle/CHN/2025-Q4)查看证据，按返回的 `snapshot_id` 查询[历史](http://127.0.0.1:8000/api/v2/cycle-history/USA?start=2023-Q4&end=2025-Q2)与[同季比较](http://127.0.0.1:8000/api/v2/cycle-compare?economies=CHN,USA&quarter=2025-Q2)。跨服务重启若批次或策略变化，旧标识返回 409，需重查。时点参数使用 URL 查询串，包括 POST 计算。`mode=as_of&as_of=2025-05-16T06:00:00Z` 要求有时区；不可用时返回空值和原因，不能从同步时间推断发布时间。
+
+例：[美国 2025-Q1 GDP 折年率初值](http://127.0.0.1:8000/api/v2/series/GDP_SAAR_Q/USA?start=2025-Q1&end=2025-Q1&mode=as_of&as_of=2025-04-30T13:00:00Z)。只收录两版，最新指本地最近收录版。历史档案不是每日连续快照，见[采样范围](data/cycle-sources.md)。
+
 ## 统一数据 API
 
 查阅[指标字典](data/indicators.md)取得统一编码。`/api/v2/regions` 的 `metrics` 包含全部频率，`indicators` 是年度子集。以中国为例：

@@ -1,8 +1,18 @@
 cycle:
+  archives:
+    GDPC1: {title: 美国实际 GDP 季调折年值, frequency: Q, unit: 十亿链式美元, adjustment: SA}
+    CPIAUCNS: {title: 美国城市消费者 CPI, frequency: M, unit: 指数, adjustment: NSA}
+    AMTMNO: {title: 美国制造业新订单, frequency: M, unit: 百万美元, adjustment: SA}
+    HOUST: {title: 美国新屋开工折年率, frequency: M, unit: 千套, adjustment: SA}
   core:
     GDP_REAL_Q: {title: 季度实际 GDP, unit: 不变价本币, frequency: Q, code: QNEA, adjustment: NSA, key: B1GQ.Q.NSA.XDC.Q}
     CPI_YOY_M: {title: 月度居民消费价格同比, unit: "%", frequency: M, code: CPI, adjustment: NSA, key: CPI._T.YOY_PCH_PA_PT.M}
   usa:
+    INVCMRMTSPL: {title: 工商业实际库存, unit: 百万2017年链式美元, frequency: M}
+    CMRMTSPL: {title: 工商业实际销售, unit: 百万2017年链式美元, frequency: M}
+    BOGZ1FA144104005Q: {title: 非金融企业债券与贷款负债净交易折年率, unit: 百万美元, frequency: Q}
+    BOGZ1FA154104005Q: {title: 家庭及非营利组织债券与贷款负债净交易折年率, unit: 百万美元, frequency: Q}
+    GDP: {title: 名义 GDP 季调折年率, unit: 十亿美元, frequency: Q}
     AMTMNO: {title: 制造业新订单, unit: 百万美元, frequency: M}
     HOUST: {title: 新屋开工折年率, unit: 千套, frequency: M}
     INDPRO: {title: 工业生产, unit: 指数, frequency: M}

@@ -2,6 +2,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -42,6 +43,7 @@ def freeze(mode, as_of, batches, policy):
     return Snapshot(mode,as_of,digest([mode,as_of,batches,policy]))
 
 
+@lru_cache(maxsize=4096)
 def publication(value, zone=None):
     if not value:
         return None
@@ -73,6 +75,8 @@ def save_releases(db, rows, content, url):
         """)
         conn.execute("insert into raw.files values (?,?,now()) on conflict do nothing",[sha,url])
         periods = defaultdict(set)
+        series = {}
+        pending = {}
         for row in rows:
             basis = {k:row[k] for k in ("indicator","economy","frequency","unit","basis")}
             sid = digest(basis)
@@ -82,15 +86,20 @@ def save_releases(db, rows, content, url):
                     or (row["value"] is not None and not math.isfinite(row["value"]))):
                 raise ValueError("发布时期或值无效")
             publication(row.get("published_at"),row.get("timezone"))
-            conn.execute("insert into standard.series values (?,?) on conflict do nothing",[sid,json.dumps(basis)])
-            key = [sid,row["source"],row["period"],row["release_id"]]
-            old = conn.execute("""select payload from raw.releases where
-                     (series_id,source,period,release_id)=(?,?,?,?)""",key).fetchone()
-            if old:
-                if json.loads(old[0]) != row:
-                    raise ValueError("同一发布版本内容冲突")
-                continue
-            conn.execute("insert into raw.releases values (?,?,?,?,?,?)",[*key,sha,json.dumps(row)])
+            series[sid] = json.dumps(basis)
+            key = (sid,row["source"],row["period"],row["release_id"])
+            if key in pending and pending[key]!=row:
+                raise ValueError("批内发布键冲突")
+            pending[key] = row
+        conn.executemany("insert into standard.series values (?,?) on conflict do nothing",list(series.items()))
+        conn.execute("""create temp table incoming as select unnest(?) as series_id,unnest(?) as source,
+                     unnest(?) as period,unnest(?) as release_id,? as batch,unnest(?)::json as payload""",
+                     [*map(list,zip(*pending)),sha,[json.dumps(r,sort_keys=True) for r in pending.values()]])
+        conflicts = conn.sql("""select a.payload,b.payload from incoming a join raw.releases b
+                              using(series_id,source,period,release_id) where a.payload<>b.payload""").fetchall()
+        if any(json.loads(a)!=json.loads(b) for a,b in conflicts):
+            raise ValueError("同一发布版本内容冲突")
+        conn.execute("insert into raw.releases select * from incoming on conflict do nothing")
         for (sid,source),seen in periods.items():
             prior = conn.execute("select distinct period from raw.releases where series_id=? and source=?",[sid,source]).fetchall()
             if {p for p, in prior}-seen:
@@ -110,6 +119,13 @@ def load_releases(db):
 
 def select_versions(rows,snapshot):
     groups = defaultdict(list)
+    archive_dates = {}
+    for r in rows:
+        if r["source"]=="ALFRED":
+            stamp = publication(r["published_at"],r["timezone"])
+            if stamp and (snapshot.as_of is None or stamp<=snapshot.as_of):
+                sid = r["series_id"]
+                archive_dates[sid] = max(stamp,archive_dates.get(sid,stamp))
     for row in rows:
         groups[row["series_id"],row["source"],row["period"]].append(row)
     result = []
@@ -120,6 +136,8 @@ def select_versions(rows,snapshot):
             stamp = publication(row.get("published_at"),row.get("timezone"))
             unknown |= stamp is None
             if snapshot.as_of and (stamp is None or stamp>snapshot.as_of):
+                continue
+            if row["source"]=="ALFRED" and stamp!=archive_dates.get(row["series_id"]):
                 continue
             visible.append((stamp or row["synced_at"],row.get("sequence",0),row["release_id"],row))
         if not visible:

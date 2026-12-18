@@ -322,6 +322,22 @@ IMF MFS_MA，XDC 本币原值，不能跨币种比较金额。
 
 IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
 
+## 美国实际 GDP 季调折年值（历史版本）
+
+`ARCH_GDPC1` · [ALFRED](https://alfred.stlouisfed.org/series?seid=GDPC1) · Q · 十亿链式美元 · SA。
+
+## 美国城市消费者 CPI（历史版本）
+
+`ARCH_CPIAUCNS` · [ALFRED](https://alfred.stlouisfed.org/series?seid=CPIAUCNS) · M · 指数 · NSA。
+
+## 美国制造业新订单（历史版本）
+
+`ARCH_AMTMNO` · [ALFRED](https://alfred.stlouisfed.org/series?seid=AMTMNO) · M · 百万美元 · SA。
+
+## 美国新屋开工折年率（历史版本）
+
+`ARCH_HOUST` · [ALFRED](https://alfred.stlouisfed.org/series?seid=HOUST) · M · 千套 · SA。
+
 ## 季度实际 GDP（周期）
 
 `GDP_REAL_Q` · IMF · Q · 不变价本币 · NSA。见[发布档案](cycle-sources.md)。
@@ -329,6 +345,26 @@ IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
 ## 月度居民消费价格同比（周期）
 
 `CPI_YOY_M` · IMF · M · % · NSA。见[发布档案](cycle-sources.md)。
+
+## 工商业实际库存（周期）
+
+`INVCMRMTSPL` · FRED · 美国 · M · 百万2017年链式美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 工商业实际销售（周期）
+
+`CMRMTSPL` · FRED · 美国 · M · 百万2017年链式美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 非金融企业债券与贷款负债净交易折年率（周期）
+
+`BOGZ1FA144104005Q` · FRED · 美国 · Q · 百万美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 家庭及非营利组织债券与贷款负债净交易折年率（周期）
+
+`BOGZ1FA154104005Q` · FRED · 美国 · Q · 百万美元 · SA。见[发布档案](cycle-sources.md)。
+
+## 名义 GDP 季调折年率（周期）
+
+`GDP` · FRED · 美国 · Q · 十亿美元 · SA。见[发布档案](cycle-sources.md)。
 
 ## 制造业新订单（周期）
 

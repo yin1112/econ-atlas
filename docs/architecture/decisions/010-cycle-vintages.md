@@ -1,6 +1,8 @@
 # ADR 010：先扩充统一数据层，再计算周期
 
-2026-12-18 · v0.9 规划决策，尚未实施。补充 [ADR 008](008-standard.md)、[ADR 009](009-country.md)。
+2026-12-18 · v0.9 已采纳。补充 [ADR 008](008-standard.md)、[ADR 009](009-country.md)。
+
+发布档案独立存入 `cycle.duckdb`，原始复合键保存在 `raw.releases`，`standard.series` 和 `standard.vintages` 提供口径与版本。统一服务将三库的批次和目录绑定到快照指纹。原有两库没有发布凭据的记录在时点模式下不可用。增加第三份数据库的代价是同步与恢复需包含该文件。
 
 ## 背景与选择
 

@@ -45,3 +45,14 @@ def test_withdrawn(db):
     releases(db,True)
     point = TestClient(create_app(db)).get("/api/v2/series/GDP_YOY_Q/CHN?start=2025-Q1").json()["points"][0]
     assert point["value"] is None and point["reason"] == "withdrawn"
+
+
+def test_invalid_cutoff_and_zero_fallback(db):
+    from backend.vintages import save_releases
+    rows = releases(db)
+    save_releases(db,[dict(rows[0],source="EXTRA",priority=20,published_at="2025-04-15T12:00:00Z",value=0)],b"zero","https://example.org")
+    c = TestClient(create_app(db))
+    url = "/api/v2/series/GDP_YOY_Q/CHN?start=2025-Q1&mode=as_of&as_of="
+    assert c.get(url+"1700000000").status_code==422
+    p = c.get(url+"2025-04-16T00:00:00Z").json()["points"][0]
+    assert p["value"]==0 and p["fallback"]

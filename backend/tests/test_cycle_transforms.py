@@ -12,3 +12,9 @@ def test_z():
     from backend.cycle_transforms import trailing_z
     assert trailing_z([1.0]*20,2,1) is None
     assert trailing_z([0,2]*10,2,-1) == -1
+
+
+def test_history_rank():
+    from backend.cycle_transforms import historical_rank
+    assert historical_rank([0,1,1,2]*5,1) == 50
+    assert historical_rank([1,None]*10,2) is None

@@ -285,11 +285,11 @@ def install(app, db, config):
     base = StandardService(db,config)
     service = base.at()
 
-    def context(mode: str="latest", as_of: datetime|None=None, snapshot_id: str|None=None):
+    def context(mode: str="latest", as_of: str|None=None, snapshot_id: str|None=None):
         if (mode,as_of,snapshot_id)==("latest",None,None):
             return service
         try:
-            return base.at(mode,as_of,snapshot_id)
+            return base.at(mode,datetime.fromisoformat(as_of) if as_of is not None else None,snapshot_id)
         except ValueError as exc:
             raise HTTPException(422,str(exc)) from exc
     exclude = {"indicators":{"__all__":{"upstream_date"}}}

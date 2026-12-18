@@ -23,7 +23,7 @@ def dimensions(series,quarter):
     for label,keys in {
         "增长":["GDP_YOY_Q","INDPRO"],"通胀":["CPI_YOY_M","CPILFESL"],
         "货币":["M2SL","POLICY_RATE"],"信用":["PRIVATE_NFC_CREDIT_GDP"],
-        "库存":["ISRATIO"],"就业":["UNRATE"],"房地产":["HOUST","USSTHPI"],
+        "库存":["INVENTORY_YOY","ISRATIO"],"就业":["UNRATE"],"房地产":["HOUST","HOUSE_INDEX","USSTHPI"],
         "需求":["PCECC96","RRSFS","AMTMNO"],
     }.items():
         for key in keys:
@@ -32,7 +32,17 @@ def dimensions(series,quarter):
             delta = current-previous if None not in (current,previous) else None
             if current is not None:
                 result[label] = dict(indicator=key,value=current,previous=previous,delta=delta)
+                if label=="库存":
+                    result[label]["phase"] = inventory(series.get("SALES_YOY",{}).get(quarter),
+                                                       series.get("INVENTORY_YOY",{}).get(quarter))
                 break
         else:
             result[label] = None
+    window = [shift(quarter,i) for i in range(-7,1)]
+    # US Financial Accounts flows in millions and GDP in billions, both SAAR.
+    firms,households,gdp = (series.get(k,{}) for k in ("BOGZ1FA144104005Q","BOGZ1FA154104005Q","GDP"))
+    if all(firms.get(q) is not None and households.get(q) is not None for q in window):
+        impulse = credit_impulse([(firms[q]+households[q])/1000 for q in window],[gdp.get(q) for q in window])
+        if impulse is not None:
+            result["信用"] = dict(indicator="CREDIT_IMPULSE",value=impulse,delta=None)
     return result

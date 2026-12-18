@@ -18,6 +18,7 @@ def turns(momentum):
         confirmed = following and following["momentum"] and following["momentum"]*current>0 and (
             shift(row["quarter"],1)==following["quarter"])
         result.append(dict(quarter=row["quarter"],direction="转强" if current>0 else "转弱",
+                           delay_quarters=1 if confirmed else None,
                            confirmed_period=following["quarter"] if confirmed else None,
                            confirmed_at=following.get("visible_at") if confirmed else None))
     return result
@@ -34,7 +35,7 @@ def history(service,economy,start,end):
     # Rebuild at each dated publication. A hash-only download is never an event.
     events = set()
     for row in service.releases:
-        if row["economy"]==economy and row["indicator"] in ("GDP_REAL_Q","CPI_YOY_M"):
+        if row["economy"]==economy and row["indicator"] in ("GDP_REAL_Q","CPI_YOY_M","ARCH_GDPC1"):
             stamp = publication(row.get("published_at"),row.get("timezone"))
             if stamp and (not cutoff or stamp<=cutoff):
                 events.add(stamp)
@@ -44,6 +45,8 @@ def history(service,economy,start,end):
         inputs = prepare(vintage,economy)
         for q in quarters:
             if q in first:
+                continue
+            if shift(f"{stamp.year}-Q{(stamp.month-1)//3+1}",-1)!=q:
                 continue
             obs = study(inputs,q,stamp)
             if not obs["gaps"]:
@@ -55,8 +58,8 @@ def history(service,economy,start,end):
         obs = study(prepared,q,cutoff or date.today())
         sample = first.get(q,dict(quarter=q,momentum=None,lei=None,visible_at=None,phase="暂无法判断"))
         samples.append(sample)
-        rows.append(dict(quarter=q,**obs["clock"],first_phase=sample["phase"],visible_at=sample["visible_at"],
+        rows.append(dict(quarter=q,**obs["clock"],first_phase=sample["phase"],sampled_at=sample["visible_at"],
                          revised=sample["visible_at"] is not None and sample["phase"]!=obs["clock"]["phase"]))
-    return dict(rows=rows,turns=turns(samples if cutoff else rows),
+    return dict(rows=rows,turns=turns(rows),sampled_turns=turns(samples),
                 backtest=backtest(samples,{"version":"0.9","rule":"LEI 变化方向","window":20}),
                 snapshot_id=service.snapshot.snapshot_id,mode=service.snapshot.mode,as_of=cutoff)

@@ -1,11 +1,11 @@
 import { ref, watch } from 'vue'
 
 export type Clock = {phase:string;growth:number|null;inflation:number|null;momentum:number|null;pressure:number|null}
-type Score = {value:number|null;coverage:number;gaps:string[];inputs:Record<string,{weight:number;z:number;contribution:number}>}
+type Score = {value:number|null;coverage:number;gaps:string[];inputs:Record<string,{weight:number;z:number;contribution:number;percentile:number}>}
 type Evidence = {indicator:string;title?:string;period:string;value:number;unit:string;source:string;batch:string;url:string}
 export type CycleResult = {
   quarter:string;clock:Clock;model_version:string;snapshot_id:string;mode:string;as_of:string|null
-  indices:Record<string,Score>;dimensions:Record<string,{indicator:string;value:number;delta:number|null}|null>
+  basis:string;indices:Record<string,Score>;dimensions:Record<string,{indicator:string;value:number;delta:number|null;phase?:string|null}|null>
   gaps:string[];support:string[];conflicts:string[];reliability:string;evidence:Evidence[]
 }
 export const fmt = (v:number|null,unit='')=>v==null?'—':v.toLocaleString('zh-CN',{maximumFractionDigits:2,minimumFractionDigits:2})+unit
@@ -21,6 +21,10 @@ export function useCycle<T>(url:()=>string){
     cleanup(()=>ctrl.abort())
     try{
       const response=await fetch(`/api/v2/${path}`,{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)])})
+      if(response.status===422) {
+        const detail=(await response.json()).detail
+        throw new Error(typeof detail==='string'?detail:'周期查询参数无效')
+      }
       if(!response.ok) throw new Error(response.status===409?'快照已变化，请刷新页面':'周期数据读取失败')
       const json=await response.json()
       if(!ctrl.signal.aborted) data.value=json

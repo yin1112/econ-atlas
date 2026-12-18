@@ -23,15 +23,21 @@ def parse_release(source,content,manifest):
 
     def add(period,value,**extra):
         if period[:4] >= "2000" and value not in ("",None):
-            rows.append(dict(meta,source=source,release_id=sha,period=period,value=float(value),
-                             full_series=source!="BEA",**extra))
+            release = meta.get("published_at",sha) if source=="ALFRED" else sha
+            rows.append(dict(meta,source=source,release_id=release,period=period,value=float(value),
+                             full_series=source not in ("BEA","ALFRED"),**extra))
 
-    if source=="FRED":
+    if source in ("FRED","ALFRED"):
         table = csv.reader(io.StringIO(content.decode("utf-8-sig")))
-        if next(table) != ["observation_date",meta["code"]]:
+        code = meta["code"]
+        if source=="ALFRED":
+            code += "_"+meta["published_at"].replace("-","")
+        if next(table) != ["observation_date",code]:
             raise ValueError("FRED 序列代码不符")
         for t,value in table:
             dt = date.fromisoformat(t)
+            if source=="ALFRED" and dt>date.fromisoformat(meta["published_at"]):
+                raise ValueError("历史版本包含未来时期")
             if dt.day!=1 or (meta["frequency"]=="Q" and dt.month%3!=1):
                 raise ValueError("时期不是自然月或季度起始")
             add(t[:7] if meta["frequency"]=="M" else f"{dt.year}-Q{1+dt.month//3}",value)
@@ -85,6 +91,15 @@ def feeds(config,areas):
             date_label=label+", 2025",published_at=f"2025-{stamp}T08:30:00-04:00")
 
 
+def archive_feeds(dates):
+    config = load_catalog()
+    for stamp in dates:
+        for code,m in config.cycle["archives"].items():
+            url = f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={code}&vintage_date={stamp}"
+            yield "ALFRED",url,dict(m,indicator="ARCH_"+code,code=code,economy="USA",
+                basis=dict(adjustment=m["adjustment"],code=code),published_at=stamp,timezone="America/Chicago")
+
+
 def verify_releases(db):
     groups = {}
     for row in load_releases(db):
@@ -95,7 +110,7 @@ def verify_releases(db):
             raise ValueError("发布原件损坏")
         sample = stored[0]
         meta = {k:sample[k] for k in ("indicator","frequency","unit","code","title","key","adjustment",
-                "published_at","date_label","economy","basis") if k in sample}
+                "published_at","timezone","date_label","economy","basis") if k in sample}
         if sample["source"] in ("CPI","QNEA"):
             meta["areas"] = {s["economy"] for s in stored}
         replay = parse_release(sample["source"],content,meta)
@@ -106,12 +121,14 @@ def verify_releases(db):
     return len(groups)
 
 
-def sync(db=DB,economy=None):
+def sync(db=DB,economy=None,archives=False):
     config = load_catalog()
     areas = [economy] if economy else list(config.bis.areas)
     errors = []
     with httpx.Client(timeout=45,follow_redirects=True) as client:
-        for source,url,meta in feeds(config,areas):
+        dates = [f"{year}-{month:02}-15" for year in (2024,2025,2026) for month in (2,5,8,11)
+                 if date(year,month,15)<date.today()]
+        for source,url,meta in (archive_feeds(dates) if archives else feeds(config,areas)):
             try:
                 content = client.get(url).raise_for_status().content
                 rows = parse_release(source,content,meta)
@@ -126,4 +143,8 @@ def sync(db=DB,economy=None):
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--economy",choices=list(load_catalog().bis.areas))
-    sync(economy=parser.parse_args().economy)
+    parser.add_argument("--archives",action="store_true")
+    args = parser.parse_args()
+    if args.archives and args.economy not in (None,"USA"):
+        parser.error("历史采样仅支持 USA")
+    sync(economy=args.economy,archives=args.archives)

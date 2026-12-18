@@ -37,6 +37,12 @@ def trailing_z(prior,current,direction):
     return direction*(current-fmean(prior))/sd if sd else None
 
 
+def historical_rank(prior,current):
+    if len(prior)!=20 or current is None or None in prior:
+        return None
+    return 100*(sum(v<current for v in prior)+prior.count(current)/2)/len(prior)
+
+
 def shift(quarter,n):
     year,q = divmod(int(quarter[:4])*4+int(quarter[-1])-1+n,4)
     return f"{year}-Q{q+1}"

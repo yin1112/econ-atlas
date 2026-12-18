@@ -16,9 +16,18 @@ const {data,error,retry}=useCycle<CycleResult>(()=>props.policy==='latest'||hist
   `cycle/${props.study.region}/${selected.value}?${query.value}${!historical.value&&props.snapshot?'&snapshot_id='+props.snapshot:''}`)
 const locked=computed(()=>`${query.value}&snapshot_id=${data.value?.snapshot_id}`)
 const names:Record<string,string>={LEI:'领先',CEI:'同步',LAG:'滞后'}
+const labels:Record<string,string>={
+  GDP_YOY_Q:'实际 GDP 同比',CPI_YOY_M:'CPI 同比均值',INDPRO:'工业生产同比',
+  CPILFESL:'核心 CPI 同比',M2SL:'M2 同比',POLICY_RATE:'季末政策利率',
+  PRIVATE_NFC_CREDIT_GDP:'私人非金融信贷 / GDP',CREDIT_IMPULSE:'信用脉冲',
+  INVENTORY_YOY:'实际库存同比',ISRATIO:'库存销售比',UNRATE:'平均失业率',
+  HOUSE_INDEX:'实际住宅价格同比',HOUST:'住宅开工同比',USSTHPI:'住宅价格同比',
+  PCECC96:'实际消费同比',RRSFS:'实际零售同比',AMTMNO:'制造业新订单同比',
+}
 const focus=ref('')
 watch([selected,()=>props.study.region,query],()=>focus.value='')
-const evidence=computed(()=>data.value?.evidence?.filter(p=>!focus.value||p.period.startsWith(focus.value.slice(0,4)))??[])
+const evidence=computed(()=>data.value?.evidence??[])
+const detail=useCycle<CycleResult>(()=>focus.value&&data.value?`cycle/${props.study.region}/${focus.value}?${locked.value}`:'')
 </script>
 
 <template>
@@ -43,7 +52,7 @@ const evidence=computed(()=>data.value?.evidence?.filter(p=>!focus.value||p.peri
           <div><small>季度 CPI 同比均值</small><strong>{{ fmt(data.clock.inflation,'%') }}</strong><small>较上季 {{ fmt(data.clock.pressure,' 个百分点') }}</small></div>
         </div>
         <p v-if="data.gaps.length">缺少完整证据：{{ data.gaps.join('、') }}。检查相邻两季及来源发布版本。</p>
-        <small>象限只描述增长和通胀的变化方向，不能单独认定衰退或物价高企。</small>
+        <small>{{ data.basis }}。象限只描述增长和通胀的变化方向，不能单独认定衰退或物价高企。</small>
         <template v-if="expanded">
           <h3>周期时钟 · 增长动能 × 通胀变化</h3>
           <div class="clock">
@@ -55,14 +64,16 @@ const evidence=computed(()=>data.value?.evidence?.filter(p=>!focus.value||p.peri
           <div class="facts"><div v-for="(s,key) in data.indices" :key="key">
             <small>{{ names[key] }} · {{ key }}</small><strong>{{ fmt(s.value) }}</strong>
             <small>权重覆盖 {{ fmt(100*s.coverage,'%') }}</small>
-            <small v-for="(p,k) in s.inputs" :key="k">{{ k }} · 贡献 {{ fmt(p.contribution) }}</small>
+            <small v-for="(p,k) in s.inputs" :key="k">{{ labels[k]||k }} · 贡献 {{ fmt(p.contribution) }} · 历史分位 {{ fmt(p.percentile,'%') }}</small>
             <small v-if="s.gaps.length">缺口 {{ s.gaps.join('、') }}</small>
           </div></div>
           <h3>八维证据 · 与增长动能对照</h3>
           <p>同向：{{ data.support?.join('、')||'暂无' }} · 反向：{{ data.conflicts?.join('、')||'暂无' }}</p>
           <div class="facts"><div v-for="(d,key) in data.dimensions" :key="key">
             <b>{{ key }}</b>
-            <template v-if="d"><p>{{ d.indicator }} · {{ fmt(d.value,d.indicator==='ISRATIO'?'':'%') }}</p>
+            <template v-if="d"><p>{{ labels[d.indicator]||d.indicator }} · {{ fmt(d.value,d.indicator==='ISRATIO'?'':d.indicator==='CREDIT_IMPULSE'?' 个百分点':'%') }}</p>
+              <small v-if="key==='库存'">{{ d.phase||'缺少库存水平，无法判断补库或去库' }}</small>
+              <small v-if="d.indicator==='CREDIT_IMPULSE'">私人非金融部门融资流量占 GDP 比重的同比变化</small>
               <small>较上季 {{ fmt(d.delta,d.indicator==='ISRATIO'?'':' 个百分点') }}</small></template>
             <p v-else>证据不足</p>
           </div></div>
@@ -76,7 +87,18 @@ const evidence=computed(()=>data.value?.evidence?.filter(p=>!focus.value||p.peri
             </p>
           </details>
           <CycleTimeline :region="study.region" :start="`${Math.min(study.year,study.base)}-Q1`" :end="selected" :query="locked" @select="focus=$event" />
-          <CycleCompare :key="study.region" :region="study.region" :places="places" :quarter="selected" :query="locked" />
+          <aside v-if="focus">
+            <h3>{{ focus }} · 当季证据</h3>
+            <p v-if="detail.error.value">{{ detail.error.value }}</p>
+            <template v-if="detail.data.value">
+              <b>{{ detail.data.value.clock.phase }}</b>
+              <p v-for="p in detail.data.value.evidence.filter(p=>['GDP_REAL_Q','CPI_YOY_M','ARCH_GDPC1','ARCH_CPIAUCNS'].includes(p.indicator))" :key="p.indicator+p.period">
+                {{ p.title }} · {{ p.period }} · {{ fmt(p.value) }} {{ p.unit }} <a :href="p.url" target="_blank" rel="noopener">{{ p.source }}</a>
+              </p>
+            </template>
+            <button @click="focus=''">关闭证据</button>
+          </aside>
+          <CycleCompare :key="study.region+study.reference" :reference="study.reference" :region="study.region" :places="places" :quarter="selected" :query="locked" />
         </template>
       </template>
       <p v-else>正在核对周期证据…</p>

@@ -51,7 +51,7 @@
 
 ## 文档与迭代
 
-v0.9 规划先扩充统一层，再由同一服务向画像、周期判断和回测提供冻结快照。参见 [ADR 010](decisions/010-cycle-vintages.md)。
+v0.9 由统一服务向画像、周期判断和回测提供冻结快照。参见 [ADR 010](decisions/010-cycle-vintages.md)。
 
 中文 Markdown 与代码同仓，MkDocs Material 构建可搜索文档。README 提供启动入口；ROADMAP 记录版本目标；CHANGELOG 记录已交付变化。`docs/` 维护产品范围、架构、指标解读和运维手册。重要技术取舍追加 ADR，旧决策标注替代关系。指标字典由 `catalog/` 生成，禁止手写重复口径。
 

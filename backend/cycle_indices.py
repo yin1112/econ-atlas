@@ -1,4 +1,4 @@
-from .cycle_transforms import shift, trailing_z
+from .cycle_transforms import historical_rank, shift, trailing_z
 
 
 def index_group(values,weights):
@@ -13,12 +13,19 @@ def index_group(values,weights):
 
 
 def indices(series,quarter,groups):
+    if not groups:
+        return {name:dict(value=None,coverage=0,inputs={},gaps=["缺少国别模型输入"])
+                for name in ("LEI","CEI","LAG")}
     result = {}
     for name,weights in groups.items():
         scores = {}
+        ranks = {}
         for key in weights:
             values = series.get(key,{})
             prior = [values.get(shift(quarter,-i)) for i in range(20,0,-1)]
             scores[key] = trailing_z(prior,values.get(quarter),-1 if key=="UNRATE" else 1)
+            ranks[key] = historical_rank(prior,values.get(quarter))
         result[name] = index_group(scores,weights)
+        for key,item in result[name]["inputs"].items():
+            item.update(percentile=ranks[key],start=shift(quarter,-20),end=shift(quarter,-1))
     return result

@@ -2,8 +2,10 @@
 import { ref } from 'vue'
 import { fmt, useCycle, type Clock } from './cycle'
 import type { Region } from './metrics'
-const props=defineProps<{region:string;places:Region[];quarter:string;query:string}>()
-const peers=ref<string[]>([props.places.find(r=>r.code!==props.region)?.code].filter((v):v is string=>!!v))
+const props=defineProps<{region:string;reference:string;places:Region[];quarter:string;query:string}>()
+const options=props.places.filter(r=>r.code!==props.region)
+const initial=options.find(r=>r.code===props.reference)??options[0]
+const peers=ref<string[]>(initial?[initial.code]:[])
 const {data,error,retry}=useCycle<{rows:{economy:string;clock:Clock}[]}>(()=>peers.value.length?
   `cycle-compare?economies=${[props.region,...peers.value].join(',')}&quarter=${props.quarter}&${props.query}`:'')
 </script>

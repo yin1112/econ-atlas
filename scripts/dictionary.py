@@ -28,6 +28,9 @@ def render(catalog: Catalog) -> str:
     for key,m in catalog.finance.metrics.items():
         sources = "、".join(f"[{s}]({catalog.finance.feeds[s]})" for s in sorted(m.feeds()))
         lines.extend([f"## {m.title}", "", f"统一编码：`{key}`。来源：{sources}。年度 · {m.unit}。", "", m.note, ""])
+    for key,m in catalog.cycle["archives"].items():
+        lines.extend([f"## {m['title']}（历史版本）","",
+                      f"`ARCH_{key}` · [ALFRED](https://alfred.stlouisfed.org/series?seid={key}) · {m['frequency']} · {m['unit']} · {m['adjustment']}。",""])
     for family,agency in [("core","IMF"),("usa","FRED · 美国")]:
         for key,m in catalog.cycle[family].items():
             lines.extend([f"## {m['title']}（周期）","",
