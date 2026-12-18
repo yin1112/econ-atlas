@@ -31,7 +31,8 @@ def test_failed_sync_preserves_snapshot(db, rows, case):
     assert snapshot(db) == before
 
 
-@pytest.mark.parametrize("metric,bad", [("SP.POP.TOTL", 0), ("NY.GDP.PCAP.PP.KD", -1)])
+@pytest.mark.parametrize("metric,bad", [("SP.POP.TOTL", 0), ("NY.GDP.PCAP.PP.KD", -1),
+                                       ("PA.NUS.FCRF", 0), ("FP.CPI.TOTL", -1)])
 def test_invalid_population_or_per_capita(db, rows, metric, bad):
     from backend.sync import sync
     next(r for r in rows if r["indicator"]["id"] == metric)["value"] = bad

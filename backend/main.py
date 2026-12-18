@@ -8,7 +8,7 @@ from .catalog import DB, Catalog, load_catalog
 
 
 def create_app(db: Path) -> FastAPI:
-    app = FastAPI(title="Econ Atlas", version="0.3.0")
+    app = FastAPI(title="Econ Atlas", version="0.4.0")
     legacy = False
     configured = load_catalog()
     if db.exists():
@@ -22,13 +22,17 @@ def create_app(db: Path) -> FastAPI:
     else:
         catalog = configured
 
+    exclude_version = {"indicators": {"__all__": {"upstream_date"}}}
+    pending = catalog.model_dump(exclude=exclude_version) != configured.model_dump(exclude=exclude_version)
+
     @app.get("/api/health")
     def health():
         return {"status": "ok"}
 
     @app.get("/api/regions")
     def regions():
-        return {**catalog.model_dump(), "legacy": legacy, "update_available": catalog != configured}
+        return {**catalog.model_dump(), "legacy": legacy, "update_available": pending,
+                "sync_failed": db.with_suffix(".sync-failed").exists()}
 
     @app.get("/api/series/{indicator}/{region}")
     def series(indicator: str, region: str):
@@ -36,6 +40,9 @@ def create_app(db: Path) -> FastAPI:
         metric = next((i for i in catalog.indicators if i.indicator == indicator), None)
         if not place or not metric:
             raise HTTPException(404, "未知指标或地区")
+        if not metric.applies(place):
+            return {**metric.model_dump(), "region": place, "status": "not_applicable",
+                    "synced_at": None, "points": []}
         points, synced_at = [], None
         if db.exists():
             with duckdb.connect(str(db), read_only=True) as conn:
@@ -48,6 +55,7 @@ def create_app(db: Path) -> FastAPI:
                 rows = conn.execute(query + " order by year", params).fetchall()
                 points = [{"year": year, "value": value} for year, value in rows]
         return {**metric.model_dump(), "region": place,
+                "status": "available" if points else "not_synced",
                 "synced_at": synced_at, "points": points}
 
     return app

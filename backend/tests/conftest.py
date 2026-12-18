@@ -17,7 +17,10 @@ def rows():
     return sample + [dict(countryiso3code=r.code, date="2023", value=1234,
                           indicator={"id": i.indicator})
                      for r in catalog.regions for i in catalog.indicators
-                     if (r.code, i.indicator) not in known]
+                     if (r.code, i.indicator) not in known and
+                     (r.parent not in (None, "WLD") or i.indicator not in {
+                         "NY.GDP.MKTP.CN", "NY.GDP.MKTP.KN", "NY.GDP.DEFL.ZS",
+                         "FP.CPI.TOTL", "PA.NUS.FCRF"})]
 
 
 @pytest.fixture

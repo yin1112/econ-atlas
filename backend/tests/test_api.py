@@ -6,6 +6,32 @@ URL = "/api/series/NY.GDP.MKTP.CD/CHN"
 GROWTH = "/api/series/NY.GDP.MKTP.KD.ZG/CHN"
 
 
+def test_scope_missing_deflation_and_refresh_failure(db, rows, monkeypatch):
+    import pytest
+    next(r for r in rows if r["indicator"]["id"] == "FP.CPI.TOTL.ZG"
+         and r["countryiso3code"] == "WLD")["value"] = -0.5
+    sync(db)
+    client = TestClient(create_app(db))
+    metrics = client.get("/api/regions").json()["indicators"]
+    assert len(metrics) == 13
+    for code in ["NY.GDP.MKTP.CN", "NY.GDP.MKTP.KN", "NY.GDP.DEFL.ZS", "FP.CPI.TOTL", "PA.NUS.FCRF"]:
+        assert client.get(f"/api/series/{code}/EAS").json()["status"] == "not_applicable"
+        data = client.get(f"/api/series/{code}/JPN").json()
+        assert data["points"][22]["value"] is None and data["points"][23]["value"] == 1234
+    assert client.get("/api/series/FP.CPI.TOTL.ZG/WLD").json()["points"][23]["value"] == -0.5
+    before = client.get(URL).json()
+    def offline(catalog):
+        raise TimeoutError()
+    with monkeypatch.context() as m:
+        m.setattr("backend.sync.download", offline)
+        with pytest.raises(TimeoutError):
+            sync(db)
+    assert client.get("/api/regions").json()["sync_failed"]
+    assert client.get(URL).json() == before
+    sync(db)
+    assert not client.get("/api/regions").json()["sync_failed"]
+
+
 def test_same_year_distinct_metrics(db):
     sync(db)
     client = TestClient(create_app(db))

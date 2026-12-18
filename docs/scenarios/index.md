@@ -5,12 +5,12 @@
 | 编号 | 研究问题 | 优先级 | 当前状态 | 关键证据或缺口 |
 | --- | --- | --- | --- | --- |
 | [SC-001](economic-scale.md) | 一个经济体的经济规模如何变化？ | P0 | 可查询 | 现价美元 GDP 年度序列 |
-| [SC-002](economic-growth.md) | 经济规模变化是否意味着实际增长？ | P0 | 可查询 | 同期对照规模和实际增速，原因分析仍缺价格与汇率证据 |
+| [SC-002](economic-growth.md) | 经济规模变化是否意味着实际增长？ | P0 | 可查询 | 专题对照实际增长、价格、汇率及折算残差 |
 | [SC-003](per-capita-output.md) | 人均经济产出是否提高？ | P0 | 可查询 | 不变价人均 GDP、人口和实际增速 |
 | [SC-004](comparison.md) | 不同经济体的发展水平如何比较？ | P1 | 可查询 | 13 个经济体、同年 PPP 人均产出对照 |
-| SC-005 | 通货膨胀如何变化？ | P1 | 待接入 | [消费价格指数及其变化率](../domain/macro/prices.md) |
+| [SC-005](inflation.md) | 通货膨胀如何变化？ | P1 | 可查询 | 消费价格与国内产出价格、通胀率及其百分点变化 |
 | SC-006 | 经济增长是否改善就业？ | P1 | 部分支持 | 已有实际增速，缺[就业与劳动参与指标](../domain/macro/labour.md) |
-| SC-007 | 汇率如何影响经济规模的国际比较？ | P1 | 部分支持 | 已有美元规模，缺本币 GDP 与[汇率](../domain/international/exchange.md) |
+| [SC-007](exchange.md) | 汇率如何影响经济规模的国际比较？ | P1 | 可查询 | 固定汇率和各年平均汇率折算对照 |
 | SC-008 | 利率变化是否伴随信贷扩张？ | P2 | 待接入 | [利率](../domain/finance/rates.md)和分部门[信贷](../domain/finance/credit.md) |
 | SC-009 | 财政赤字如何影响政府债务？ | P2 | 待接入 | [财政余额](../domain/fiscal/balance.md)、[债务](../domain/fiscal/debt.md)与存量调整 |
 | SC-010 | 一个经济体对国际贸易的依赖程度如何？ | P2 | 部分支持 | 已有 GDP，缺同口径[进出口额](../domain/international/trade.md) |

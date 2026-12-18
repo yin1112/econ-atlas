@@ -29,6 +29,46 @@ indicators:
     unit: 2021年不变国际元/人
     source: https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD
     note: 按购买力平价调整不同经济体的价格水平，适合比较同期人均实际产出。国际元不是可兑换美元，人均产出不代表家庭收入。
+  - indicator: NY.GDP.MKTP.CN
+    title: 本币现价 GDP
+    unit: 现价本币
+    economy_only: true
+    note: 当年价格计量的国内生产总值。不同币种的金额不可直接比较。
+    source: https://data.worldbank.org/indicator/NY.GDP.MKTP.CN
+  - indicator: NY.GDP.MKTP.KN
+    title: 本币不变价 GDP
+    unit: 不变价本币
+    economy_only: true
+    note: 剔除价格变化的本币产出，各经济体基年可能不同，适合观察自身趋势。
+    source: https://data.worldbank.org/indicator/NY.GDP.MKTP.KN
+  - indicator: NY.GDP.DEFL.ZS
+    title: GDP 平减指数
+    unit: 指数（基年各异）
+    economy_only: true
+    note: 覆盖国内生产的最终产品和服务，指数水平不能跨不同基年直接比较。
+    source: https://data.worldbank.org/indicator/NY.GDP.DEFL.ZS
+  - indicator: NY.GDP.DEFL.KD.ZG
+    title: GDP 平减指数通胀率
+    unit: "%"
+    note: GDP 平减指数相对上年的变化率，衡量国内产出价格变化，允许负值。
+    source: https://data.worldbank.org/indicator/NY.GDP.DEFL.KD.ZG
+  - indicator: FP.CPI.TOTL
+    title: 消费者价格指数（CPI）
+    unit: 指数（2010=100）
+    economy_only: true
+    note: 居民消费篮子的价格指数。不同经济体的指数高低不表示生活成本高低。
+    source: https://data.worldbank.org/indicator/FP.CPI.TOTL
+  - indicator: FP.CPI.TOTL.ZG
+    title: CPI 通胀率
+    unit: "%"
+    note: 居民消费价格相对上年的变化率。通胀放缓不等于价格下降，不能替代 GDP 平减指数通胀率。
+    source: https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG
+  - indicator: PA.NUS.FCRF
+    title: 官方年平均汇率
+    unit: 本币/美元
+    economy_only: true
+    note: 一美元兑换的本币数量。数值上升表示本币对美元贬值，官方年均汇率可能与 GDP 实际折算因子不同。
+    source: https://data.worldbank.org/indicator/PA.NUS.FCRF
 regions:
   - {code: WLD, name: 世界}
   - {code: EAS, name: 东亚与太平洋, parent: WLD, note: 世界银行区域口径，含所有收入组}

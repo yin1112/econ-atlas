@@ -60,12 +60,13 @@ const common = computed(() => range.value.findLast(year => lines.value.every(l =
     <div class="controls">
       <label>比较指标
         <select v-model="metricId">
-          <option v-for="i in catalog.indicators" :key="i.indicator" :value="i.indicator">{{ i.title }}</option>
+          <option v-for="i in catalog.indicators.filter(i => !i.economy_only)" :key="i.indicator" :value="i.indicator">{{ i.title }}</option>
         </select>
       </label>
       <input v-model="query" type="search" placeholder="搜索经济体或代码" aria-label="搜索经济体或代码">
       <span>已选 {{ selected.length }} / 5</span>
     </div>
+    <p>本币金额、汇率与价格指数水平请在地区概览查看。跨经济体比较价格变化时请选择通胀率。</p>
     <div class="choices">
       <label v-for="r in options" :key="r.code">
         <input type="checkbox" v-model="selected" :value="r.code"

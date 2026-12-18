@@ -23,7 +23,14 @@ def parse_archive(content: bytes, indicator: str, codes: set[str]) -> list[dict]
             raise ValueError(f"{indicator} 数据文件不唯一")
         with TextIOWrapper(archive.open(files[0]), encoding="utf-8-sig", newline="") as stream:
             reader = csv.reader(stream)
-            header = next((r for r in reader if r[:2] == ["Country Name", "Country Code"]), [])
+            header = []
+            version = None
+            for line in reader:
+                if line[:1] == ["Last Updated Date"]:
+                    version = line[1] or None
+                if line[:2] == ["Country Name", "Country Code"]:
+                    header = line
+                    break
             if header[2:4] != ["Indicator Name", "Indicator Code"]:
                 raise ValueError(f"{indicator} 表头无效")
             years = [(j, int(y)) for j, y in enumerate(header[4:], 4) if y and int(y) >= START]
@@ -34,16 +41,16 @@ def parse_archive(content: bytes, indicator: str, codes: set[str]) -> list[dict]
                     raise ValueError(f"{indicator} 指标错误或记录截断")
                 for j, year in years:
                     rows.append({"countryiso3code": row[1], "date": year,
-                                 "indicator": {"id": indicator},
+                                 "indicator": {"id": indicator}, "upstream_date": version,
                                  "value": float(row[j]) if row[j] else None})
     return rows
 
 
 def download(catalog: Catalog) -> list[dict]:
     rows = []
-    codes = {r.code for r in catalog.regions}
     with httpx.Client(timeout=30, follow_redirects=True) as client:
         for metric in catalog.indicators:
+            codes = {r.code for r in catalog.regions if metric.applies(r)}
             url = f"https://api.worldbank.org/v2/en/indicator/{metric.indicator}"
             try:
                 response = client.get(url, params={"downloadformat": "csv"})
@@ -54,19 +61,24 @@ def download(catalog: Catalog) -> list[dict]:
                 meta, records = response.raise_for_status().json()
                 if meta["pages"] != 1 or len(records) != meta["total"]:
                     raise ValueError(f"{metric.indicator} JSON 响应不完整")
+                metric.upstream_date = meta.get("lastupdated")
                 for record in records:
                     if record["indicator"]["id"] != metric.indicator:
                         raise ValueError("指标与请求不符")
                     if record["countryiso3code"] in codes and int(record["date"]) >= START:
                         rows.append(record)
             else:
-                rows.extend(parse_archive(response.raise_for_status().content, metric.indicator, codes))
+                batch = parse_archive(response.raise_for_status().content, metric.indicator, codes)
+                if batch:
+                    metric.upstream_date = batch[0]["upstream_date"]
+                rows.extend(batch)
     return rows
 
 
 def observations(catalog: Catalog, rows: list[dict]) -> list[tuple]:
     years = range(START, date.today().year + 1)
-    expected = {(i.indicator, r.code): i for i in catalog.indicators for r in catalog.regions}
+    expected = {(i.indicator, r.code): i for i in catalog.indicators
+                for r in catalog.regions if i.applies(r)}
     values = {}
     populated = set()
     for row in rows:
@@ -78,7 +90,8 @@ def observations(catalog: Catalog, rows: list[dict]) -> list[tuple]:
         if value is not None:
             unit = expected[series].unit
             if (type(value) not in (float, int) or not isfinite(value)
-                    or (unit != "%" and value < 0) or (unit == "人" and value == 0)):
+                    or (unit != "%" and value < 0)
+                    or (unit in {"人", "本币/美元", "指数（基年各异）", "指数（2010=100）"} and value == 0)):
                 raise ValueError(f"无效观测值: {key}")
             populated.add(series)
         values[key] = value
@@ -89,9 +102,20 @@ def observations(catalog: Catalog, rows: list[dict]) -> list[tuple]:
 
 
 def sync(db: Path = DB) -> None:
+    # Keep the last attempt separate from the last successful snapshot.
+    marker = db.with_suffix(".sync-failed")
+    db.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        refresh(db)
+    except Exception:
+        marker.touch()
+        raise
+    marker.unlink(missing_ok=True)
+
+
+def refresh(db: Path) -> None:
     catalog = load_catalog()
     points = observations(catalog, download(catalog))
-    db.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(db)) as conn:
         conn.begin()
         conn.execute("create or replace table regions(code varchar primary key, name varchar, parent varchar, note varchar)")

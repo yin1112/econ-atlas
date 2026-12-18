@@ -2,10 +2,11 @@
 import { computed, ref } from 'vue'
 import Trend from './Trend.vue'
 import Compare from './Compare.vue'
+import Research from './Research.vue'
 import { display, formatValue, fetchSeries, matches, type Catalog, type Series } from './metrics'
 
 const catalog = ref<Catalog>()
-const comparing = ref(false)
+const mode = ref<'overview' | 'compare' | 'research'>('overview')
 const query = ref('')
 const topic = ref('')
 const groups = computed(() => {
@@ -43,7 +44,7 @@ async function load(code: string) {
     const info: Catalog = catalog.value ?? await get('regions')
     catalog.value = info
     const metrics = topic.value ? info.indicators.filter(i => i.indicator === topic.value)
-      : info.indicators.filter(i => i.unit === 'USD' || i.unit === '%')
+      : info.indicators.filter(i => ['NY.GDP.MKTP.CD', 'NY.GDP.MKTP.KD.ZG'].includes(i.indicator))
     const data = await fetchSeries(metrics.map(i => [i.indicator, code]), signal)
     if (active === request) series.value = data
   } catch {
@@ -66,14 +67,17 @@ load('WLD')
   </header>
   <main class="wrap">
     <div class="intro">
-      <div><small>世界发展指标 &nbsp; / &nbsp; 年度数据</small><h1>{{ comparing ? '经济体比较' : '经济规模与增长' }}</h1></div>
+      <div><small>世界发展指标 &nbsp; / &nbsp; 年度数据</small><h1>{{ {overview:'地区概览',compare:'经济体比较',research:'经济增长、价格与汇率'}[mode] }}</h1></div>
       <nav v-if="catalog" aria-label="研究模式">
-        <button :aria-pressed="!comparing" @click="comparing = false">地区概览</button>
-        <button :aria-pressed="comparing" @click="comparing = true">经济体比较</button>
+        <button :aria-pressed="mode === 'overview'" @click="mode = 'overview'">地区概览</button>
+        <button :aria-pressed="mode === 'compare'" @click="mode = 'compare'">经济体比较</button>
+        <button :aria-pressed="mode === 'research'" @click="mode = 'research'">专题研究</button>
       </nav>
     </div>
     <aside v-if="catalog?.legacy || catalog?.update_available">当前为旧版快照。请停止后端，备份后运行 <code>python -m backend.sync</code> 并重启、刷新页面。</aside>
-    <Compare v-if="comparing && catalog" :catalog="catalog" :initial="selected" />
+    <aside v-if="catalog?.sync_failed" role="alert">上次同步失败，未更新数据。若有旧快照，仍显示上次成功同步的结果。</aside>
+    <Research v-if="mode === 'research' && catalog" :catalog="catalog" :initial="selected" />
+    <Compare v-else-if="mode === 'compare' && catalog" :catalog="catalog" :initial="selected" />
     <template v-else>
     <section v-if="catalog" class="picker">
       <div class="controls">
@@ -92,6 +96,7 @@ load('WLD')
     </section>
     <section v-if="failed" role="alert">无法访问数据服务。<button @click="load(selected)">重试</button></section>
     <section v-else-if="!series" role="status">正在加载年度数据…</section>
+    <section v-else-if="series[0]?.status === 'not_applicable'">此指标不适用于世界或区域汇总。请选择单个经济体。</section>
     <section v-else-if="!years.length">尚无数据。请停止后端，在项目根目录运行 <code>python -m backend.sync</code> 后重启。</section>
     <template v-else-if="catalog">
       <p v-if="series[0].region.note">{{ series[0].region.note }}</p>

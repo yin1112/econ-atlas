@@ -9,6 +9,9 @@ UNITS = {
     "NY.GDP.MKTP.CD": "USD", "NY.GDP.MKTP.KD.ZG": "%", "SP.POP.TOTL": "人",
     "NY.GDP.PCAP.CD": "现价美元/人", "NY.GDP.PCAP.KD": "2015年不变美元/人",
     "NY.GDP.PCAP.PP.KD": "2021年不变国际元/人",
+    "NY.GDP.MKTP.CN": "现价本币", "NY.GDP.MKTP.KN": "不变价本币",
+    "NY.GDP.DEFL.ZS": "指数（基年各异）", "NY.GDP.DEFL.KD.ZG": "%",
+    "FP.CPI.TOTL": "指数（2010=100）", "FP.CPI.TOTL.ZG": "%", "PA.NUS.FCRF": "本币/美元",
 }
 
 
@@ -29,11 +32,20 @@ class Indicator(Entry):
     unit: str
     source: str
     note: str
+    economy_only: bool = False
+    upstream_date: str | None = None
+
+    def applies(self, region: Region) -> bool:
+        return not self.economy_only or region.parent not in (None, "WLD")
 
     @model_validator(mode="after")
     def validate_metric(self):
         if UNITS.get(self.indicator) != self.unit:
             raise ValueError("指标与单位不一致")
+        if self.economy_only != (self.unit in {
+            "现价本币", "不变价本币", "指数（基年各异）", "指数（2010=100）", "本币/美元"
+        }):
+            raise ValueError("指标与适用范围不一致")
         if self.source != f"https://data.worldbank.org/indicator/{self.indicator}":
             raise ValueError("来源与指标不一致")
         return self

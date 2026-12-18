@@ -9,10 +9,12 @@ def render(catalog: Catalog) -> str:
     ]
     for i in catalog.indicators:
         display = {"USD": "万亿美元（原值除以 10¹²）", "%": "%（原值，不再乘 100）",
+                   "现价本币": "万亿现价本币", "不变价本币": "万亿不变价本币",
                    "人": "百万人（原值除以 10⁶）"}.get(i.unit, i.unit)
+        scope = "仅经济体" if i.economy_only else "世界、区域及经济体"
         lines.extend([
             f"## {i.title}", "", f"[世界银行 · {i.indicator}]({i.source})",
-            "", f"频率：年度。原始单位：{i.unit}。图表单位：{display}。", "", i.note, "",
+            "", f"频率：年度。适用范围：{scope}。原始单位：{i.unit}。图表单位：{display}。", "", i.note, "",
         ])
     lines += [
         "## 地区口径", "",
