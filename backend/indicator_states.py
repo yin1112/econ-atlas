@@ -1,7 +1,9 @@
 """Annual percent values are classified before any display rounding."""
 from bisect import bisect_right
+from dataclasses import asdict
+from fastapi import HTTPException
 
-from .evaluation_rules import RULES, EvaluationPoint
+from .evaluation_rules import RULES, VERSION, EvaluationPoint, resolve_rule
 
 
 def band_index(indicator, value):
@@ -58,3 +60,23 @@ def annotate(indicator: str, points: list[dict]) -> list[EvaluationPoint]:
                            evidence=[dict(evidence, indicator=indicator, role="原值")],
                            limitations=rule.limits if rule else reason))
     return track(result)
+
+
+def build_states(service, economy: str) -> dict:
+    if economy not in service.bis.areas:
+        raise HTTPException(404, "请选择经济体")
+    if service.snapshot.mode != "latest":
+        raise HTTPException(422, "年度评价仅支持当前快照")
+    series = []
+    for key, rule in RULES.items():
+        if rule.kind != "bands":
+            continue
+        row = service.series(key, economy)
+        applicable = resolve_rule(key, economy, row["frequency"], row["unit"])
+        points = annotate(key if applicable else "", row["points"])
+        series.append(dict(row, title=rule.title, economy=economy,
+                           snapshot_id=service.snapshot.snapshot_id, points=points,
+                           cuts=rule.cuts if applicable else (), labels=rule.labels if applicable else (),
+                           basis=rule.basis, limits=rule.limits, rule_version=rule.version))
+    return dict(economy=economy, name=service.regions[economy].name, **asdict(service.snapshot),
+                rule_version=VERSION, series=series)

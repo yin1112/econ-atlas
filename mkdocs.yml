@@ -78,6 +78,7 @@ nav:
       - 009 国别金融来源: architecture/decisions/009-country.md
       - 011 画像扩展来源: architecture/decisions/011-profile.md
       - 012 研究条件与快照: architecture/decisions/012-study-context.md
+      - 013 年度评价与快照: architecture/decisions/013-indicator-states.md
       - 013 多维证据与发布档案: architecture/decisions/013-research-sources.md
       - 010 统一层发布版本: architecture/decisions/010-cycle-vintages.md
   - 迭代记录:

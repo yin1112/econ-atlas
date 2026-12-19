@@ -338,6 +338,11 @@ def install(app, db, config):
                                         if db.with_suffix(f".{feed}.sync-failed").exists())
         return {**result,**asdict(service.snapshot)}
 
+    @router.get("/indicator-states/{economy}")
+    def indicator_states(economy: str, service=Depends(context)):
+        from .indicator_states import build_states
+        return build_states(service, economy)
+
     @router.get("/sources/{economy}/{year}")
     def sources(economy:str,year:int,service=Depends(context)):
         ordinal(str(year),"A")
