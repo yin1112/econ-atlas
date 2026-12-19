@@ -2,7 +2,7 @@
 
 ## 未发布
 
-- 产品规划：将五个研究维度和三张全球网络写入[愿景](docs/product/vision.md)，在[路线图](ROADMAP.md)中列出 v1.2 之后的候选场景 SC-015～018，优先研究中美广义货币变化。
+- 产品规划：[愿景](docs/product/vision.md)采用九个研究维度、经济计量与核算体系、三张全球网络和经济评价体系。[路线图](ROADMAP.md)列出 v1.2 之后的候选场景 SC-015～018，明确中美广义货币同比的证据缺口。
 
 - v1.1：国家研究新增景气、就业、月度金融、货物贸易及全球商品价格证据。接入 OECD、Eurostat、ILOSTAT、Comtrade、Pink Sheet、国别机构和德日调查；增加短观方向回测与 CLI 同季比较。见[覆盖及限制](docs/data/research-sources.md)。
 

@@ -10,19 +10,17 @@
 
 在项目根目录激活 `econ-atlas`。API 监听 8000，Vite 监听 5173，文档站监听 8001。运行命令见仓库 README。
 
-## v1.0 日常使用
+## 日常使用
 
-首次安装按 README 的「初次运行」同步并校验。已有完整 v0.9 库时直接重启 API 和界面，不重建库。打开「国家研究」，选择对象和年份；时间、趋势、比较设置可分别恢复默认。详情按实际观测期标注。查看[导航与举例](product/navigation.md)。
+首次安装按 README 的「初次运行」同步并校验。已完成同步的本机可直接启动服务；首次使用扩展来源需先运行 `backend.source_sync`。打开「国家研究」，选择对象和年份；详情按实际观测期标注。查看[导航与举例](product/navigation.md)。
 
 刷新失败时检查「数据覆盖」和各来源的最近成功时间；缺期不补零。遇到快照变化请点击「重新核对」；历史时点模式重新选择截止时间，缺少档案不改用最新结果。若同步破坏本地数据，停服务后成组恢复三库、原件、匹配目录与代码，再校验重启。
 
-## 刷新与恢复
+## 刷新年度 WDI 与恢复
 
-v0.7 只提供统一数据服务。首次从早期版本升级，先停 API，备份并移走 `data/atlas.duckdb` 和 `data/bis.duckdb`，分别运行 `python -m backend.sync`、`python -m backend.bis`。已使用 v0.7 后，备份范围包括两份库和 `data/raw/`。`python -m backend.store --verify` 检查文件指纹并重新解析原件核对原始记录。
-
-1. 停止 API 和其他占用数据库的程序。需要保留旧版时复制 `data/atlas.duckdb` 到仓库外并标注日期。
+1. 停止 API 和其他占用数据库的程序。备份整个 `data/` 和 `catalog/atlas.yml`，标注日期及对应代码版本。
 2. 执行 `python -m backend.sync`，等待 388 个适用组合通过校验。按指标下载 CSV，超时后尝试同指标 JSON。失败时 `data/atlas.sync-failed` 标记最近尝试失败，不删除旧库；下次同步成功自动清除。
-3. 启动 `python -m uvicorn backend.main:app`，刷新浏览器。检查[目录](http://127.0.0.1:8000/api/v2/regions)中 `update_available` 和 `sync_failed` 均为 `false`，在专题核对[日本年均汇率](http://127.0.0.1:8000/api/v2/series/FX_LCU_USD/JPN)及上游版本。
+3. 执行 `python -m backend.store --verify` 核对原件。通过后启动 `python -m uvicorn backend.main:app`，刷新浏览器。检查[目录](http://127.0.0.1:8000/api/v2/regions)中 `update_available` 和 `sync_failed` 均为 `false`，在专题核对[日本年均汇率](http://127.0.0.1:8000/api/v2/series/FX_LCU_USD/JPN)及上游版本。
 4. 若官方修订造成异常，停 API，把现有库另存后恢复备份，重启并比对同步时间。无备份只能重新下载最新官方版本。
 
 同步时间是本机入库时间；截止年份取最后一条非空观测。来源修订可能影响历年数值。空库提示同步，服务不可达时检查 8000 端口后点击重试。
@@ -41,7 +39,7 @@ v0.7 只提供统一数据服务。首次从早期版本升级，先停 API，�
 
 ## 国别来源刷新
 
-停 API 并备份两库和 `data/raw/`。已有 WDI 库后执行 `python -m backend.country`；单独重试用 `python -m backend.country --source IMF_IR`，来源可选 `PBOC`、`NBS`、`IMF_MA`、`IMF_IR`。各来源独立提交到年度库，失败保留此前批次并标记 `atlas.<来源>.sync-failed`。执行 `python -m backend.store --verify`，重启后查[国别组合](http://127.0.0.1:8000/api/v2/group/finance/CHN)的 `annual`、`policy`、`failed_sources` 与 [M2 血缘](http://127.0.0.1:8000/api/v2/lineage/CN_M2/CHN/2025)。恢复时停服务还原备份。
+停 API 并备份 `data/` 和 `catalog/atlas.yml`。已有 WDI 库后执行 `python -m backend.country`；单独重试用 `python -m backend.country --source IMF_IR`，来源可选 `PBOC`、`NBS`、`IMF_MA`、`IMF_IR`。各来源独立提交到年度库，失败保留此前批次并标记 `atlas.<来源>.sync-failed`。执行 `python -m backend.store --verify`，重启后查[国别组合](http://127.0.0.1:8000/api/v2/group/finance/CHN)的 `annual`、`policy`、`failed_sources` 与 [M2 血缘](http://127.0.0.1:8000/api/v2/lineage/CN_M2/CHN/2025)。恢复时停服务还原备份。
 
 `catalog/atlas.yml` 的 `finance.policies` 按经济体配置。`order` 只对适用来源排序；可在单个经济体下写 `overrides: {CN_M2: [PBOC, NBS]}`。已通过下文等价检查并导入的补充来源也可指定如 `overrides: {LENDING_RATE: [EXAMPLE_LENDING, WDI]}`，仅列出的来源参加该项选择。调整后生成字典，新增覆盖时重新同步，重启服务。中国解析器限定 2025 年两份报告，新增年份需接入相应报告并保留历史。其他经济体参考机构名称不代表已直连。
 

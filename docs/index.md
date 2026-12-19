@@ -1,11 +1,13 @@
 # 经济图谱
 
-Econ Atlas v1.0 以国家研究为首页，在数据探索和专题研究之间沿用经济体和研究年。见[入口说明](product/navigation.md)。
+Econ Atlas 从国家基本面出发，研究货币、商品与服务、资产与财富之间的联系。[产品愿景](product/vision.md)介绍九个研究维度、计量与核算体系、三张全球网络和经济评价体系。[能力地图](product/capabilities.md)区分当前功能与规划。
+
+应用以「国家研究」为首页，在「数据探索」和「专题研究」之间沿用经济体和研究年。见[入口说明](product/navigation.md)。
 
 - **从数据出发**：在[指标字典](data/indicators.md)核对单位和来源，再进入本地应用查数。
 - **从问题出发**：在[研究场景清单](scenarios/index.md)选择问题，查看分析步骤和当前缺少的证据。
 
-## 贷款利率下降，信贷占比是否会上升？
+## 政策利率下降，信贷占比是否会上升？
 
 打开[研究界面](http://127.0.0.1:5173)，选择「国家研究」中的韩国、2024 年，进入「货币、利率与信贷」。结合[韩国案例](scenarios/finance.md)分别核对 BIS 月末政策利率、季末信贷占比和 WDI 年度变化。其他地区可先查「数据覆盖」。
 
@@ -34,4 +36,4 @@ Econ Atlas v1.0 以国家研究为首页，在数据探索和专题研究之间�
 - [指标字典](data/indicators.md)：来源、单位、统计口径。
 - [操作手册](operations.md)：同步、恢复、更新字典。
 - [总体设计](architecture/overview.md)及[架构决策](architecture/decisions/001-snapshot.md)：产品范围和技术取舍。
-- [v0.6 规格](superpowers/specs/2026-12-18-v0.6-design.md)与[实施记录](superpowers/plans/2026-12-18-v0.6.md)：验收条件、任务和结果。
+- [扩展来源覆盖](data/research-sources.md) · [经济评价体系规划](superpowers/specs/2026-12-19-v1.2-design.md)：核对已有数据与下一步研究范围。
