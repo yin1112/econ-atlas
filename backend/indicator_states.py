@@ -4,6 +4,7 @@ from dataclasses import asdict
 from fastapi import HTTPException
 
 from .evaluation_rules import RULES, VERSION, EvaluationPoint, resolve_rule
+from .topic_evaluations import evaluate_topics
 
 
 def band_index(indicator, value):
@@ -79,4 +80,4 @@ def build_states(service, economy: str) -> dict:
                            cuts=rule.cuts if applicable else (), labels=rule.labels if applicable else (),
                            basis=rule.basis, limits=rule.limits, rule_version=rule.version))
     return dict(economy=economy, name=service.regions[economy].name, **asdict(service.snapshot),
-                rule_version=VERSION, series=series)
+                rule_version=VERSION, series=series, topics=evaluate_topics(series))

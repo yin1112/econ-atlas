@@ -18,6 +18,9 @@ const range=ref<WindowSize>('all')
 const ranges=[10,15,'all'] as const
 const row=computed(()=>data.value?.series.find(r=>r.indicator===indicator.value)??data.value?.series[0])
 const point=computed(()=>row.value && at(row.value,active.value))
+const topics=computed(()=>data.value?.topics.map(topic=>({
+  ...topic, point:topic.points.find(p=>p.year===active.value)
+})))
 const years=computed(()=>visibleYears(data.value?.series??[],props.study.year,range.value))
 function zoom(size:WindowSize){
   range.value=size
@@ -112,6 +115,23 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
           </div>
           <div class="axis"><span>{{ years[0] }}</span><span>{{ active }}</span><span>{{ years.at(-1) }}</span></div>
         </div>
+        <details>
+          <summary>判断依据</summary>
+          <article v-for="topic in topics" :key="topic.id">
+            <b>{{ topic.title }}</b>
+            <p>{{ topic.point?.label??'证据不足' }}
+              <template v-if="topic.point?.years_in_state"> · 连续 {{ topic.point.years_in_state }} 年</template>
+            </p>
+            <button v-for="e in topic.point?.evidence" :key="e.indicator"
+              @click="indicator=e.indicator;pin(active)">
+              {{ e.role }} {{ e.value==null?'缺值':`${e.value}%` }} · {{ e.source }} {{ e.batch }}
+            </button>
+            <p>规则：{{ topic.basis }}</p>
+            <p v-if="topic.point?.contribution!=null">价格贡献 {{ numberText(topic.point.contribution) }} 个百分点 ·
+              重构本币名义增速 {{ numberText(topic.point.nominal!) }}%</p>
+            <p>限制：{{ topic.limits }} 下一步：{{ topic.next }}</p>
+          </article>
+        </details>
       </template>
     </dialog>
   </Teleport>
@@ -130,6 +150,9 @@ button:disabled{opacity:.4;cursor:default}
 .tabs,.compare{border-bottom:1px solid #dde7e8;margin:12px 0;display:flex;flex-wrap:wrap}
 .tabs button{background:#f2f6f6;border-radius:8px 8px 0 0}
 .tabs button[aria-pressed=true]{background:#105956}
+details,article{margin-top:12px;font-size:14px}
+article{padding:12px;background:#f4f9f8;border-radius:8px}
+article button{margin:6px 6px 6px 0;font-size:12px;overflow-wrap:anywhere;max-width:100%}
 .strip{display:grid;grid-template-columns:145px 1fr 140px;align-items:center;gap:5px 10px;font-size:13px;margin-bottom:5px}
 .cells,.axis{display:flex;gap:2px}
 .cells button{height:25px;padding:0;min-width:0;flex:1;border-radius:3px}

@@ -10,7 +10,15 @@ export type StateSeries = {
   indicator:string; title:string; unit:string; status:string; points:StatePoint[]
   cuts:number[]; labels:string[]; basis:string; limits:string; synced_at?:string
 }
+type TopicPoint = StatePoint & {
+  label:string; contribution:number|null; nominal:number|null
+  evidence:{indicator:string;role:string;value:number|null;source?:string;batch?:string;direction?:string}[]
+}
+export type Topic = {
+  id:string;title:string;basis:string;limits:string;next:string;points:TopicPoint[]
+}
 export type StateResponse = {
+  topics:Topic[]
   name:string; economy:string; snapshot_id:string; rule_version:string; series:StateSeries[]
 }
 

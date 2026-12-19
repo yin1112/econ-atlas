@@ -50,6 +50,20 @@ function comparison(){
   return data
 }
 
+test('专题判断依据定位同年证据',async({page})=>{
+  const data=comparison()
+  data.topics=[{id:'growth_price_mix',title:'量价组合',basis:'算术贡献',limits:'不解释因果',next:'核对汇率',
+    points:[{year:2024,label:'实际产出增长，产出价格下降',years_in_state:2,contribution:-.966,nominal:4.034,
+      evidence:[{indicator:'GDP_REAL_GROWTH',role:'实际增速',value:5,source:'WDI',batch:'B1'}]}]}]
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await view.getByText('判断依据',{exact:true}).click()
+  await expect(view).toContainText('-0.97 个百分点')
+  await view.getByRole('button',{name:/实际增速.*5%/}).click()
+  await expect(view.getByRole('heading',{name:/实际 GDP 增速/})).toBeVisible()
+})
+
 test('色带按年份对齐，缺值不借年，切换保留锁年',async({page})=>{
   await start(page,comparison())
   await open(page)
