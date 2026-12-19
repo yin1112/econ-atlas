@@ -34,6 +34,7 @@ nav:
   - 领域模型:
       - 领域全景: domain/index.md
       - 统一术语: domain/glossary.md
+      - 年度经济评价: domain/evaluation.md
       - 基础领域:
           - 地区与经济体: domain/geography.md
           - 经济指标: domain/indicator.md

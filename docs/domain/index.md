@@ -41,6 +41,8 @@
 
 ## 跨领域追问
 
+[年度经济评价](evaluation.md)说明哪些读数有分档规则，哪些只作为证据。
+
 - **美元 GDP 下降，经济一定萎缩了吗？** 从[核算口径](macro/accounts.md)出发，检查[汇率](international/exchange.md)和价格变化，再用[实际增速](macro/growth.md)判断产出。
 - **利率下降，企业融资一定增加了吗？** 区分[政策与贷款利率](finance/rates.md)，再看[信贷](finance/credit.md)的借款部门、净交易和期末余额。
 - **政府出现赤字，债务率一定上升吗？** 先核对[财政余额](fiscal/balance.md)，再分解[债务余额和名义 GDP](fiscal/debt.md)的变化。
