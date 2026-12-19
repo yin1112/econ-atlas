@@ -55,3 +55,43 @@ def test_state_rejections(client):
     for query, status in [("CHN?snapshot_id=old", 409), ("WLD", 404), ("XXX", 404),
                           ("CHN?mode=as_of&as_of=2025-01-01T00:00:00Z", 422)]:
         assert client.get(path+query).status_code == status
+
+
+def test_coverage_and_fourth_rule(client, monkeypatch):
+    from backend.evaluation_rules import RULES, bands, ECONOMIES
+    key = "UNEMPLOYMENT"
+    monkeypatch.setitem(RULES, key, bands(key, "测试规则", (0, 1, 2, 3), tuple("甲乙丙丁戊")))
+    assert len(ECONOMIES) == 13
+    for country in ECONOMIES:
+        body = client.get("/api/v2/indicator-states/"+country).json()
+        assert len(body["series"]) == 4
+        for row in body["series"]:
+            assert row["points"][23]["since"] == 2023
+            assert row["points"][24]["state_code"] is None
+        fourth = body["series"][3]
+        assert fourth["points"][23]["state_code"] == "1"
+        assert fourth["points"][23]["evidence"][0]["indicator"] == key
+    assert client.get(f"/api/v2/lineage/{key}/CHN/2023").json()["raw_value"] == 0
+
+
+def test_empty_and_unsynced(db,monkeypatch):
+    from backend.catalog import load_catalog
+    from backend.platform_api import StandardService
+    from backend.indicator_states import build_states
+    service = StandardService(db,load_catalog()).at()
+    blank = build_states(service,"CHN")
+    assert all(r["status"]=="not_synced" and not r["segments"] for r in blank["series"])
+    assert all(not t["segments"] for t in blank["topics"])
+    original = service.series
+
+    def partial(key,economy):
+        row = original(key,economy)
+        if key == CPI:
+            row.update(status="available",points=[dict(period="2024",value=999,definition="a"),
+                                                dict(period="2025",value=998,definition="b")])
+        return row
+
+    monkeypatch.setattr(service,"series",partial)
+    changed = build_states(service,"CHN")
+    assert changed["series"][0]["points"][1]["since"] == 2025
+    assert changed["topics"][0]["points"][0]["status"] == "missing"

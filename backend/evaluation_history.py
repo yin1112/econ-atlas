@@ -10,6 +10,8 @@ def track(points):
             raise ValueError("重复观测年")
         p = dict(point, year=year, since=None, years_in_state=None, previous_state=None,
                  direction=None, delta_pp=None)
+        if previous and previous.get("definition") != p.get("definition"):
+            p["break_before"] = True
         if previous and (previous["year"] + 1 != year or p.get("break_before")):
             previous = None
         if p["state_code"] is not None:

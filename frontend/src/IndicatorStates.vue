@@ -81,6 +81,10 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
       </div>
       <p v-if="failed" role="alert">评价读取失败。<button @click="retry++">重试评价</button></p>
       <p v-else-if="!data" role="status">正在核对年度序列…</p>
+      <div v-else-if="!data.series.some(r=>r.points.some(p=>p.value!=null))">
+        <h2>暂无可用年度观测</h2>
+        <p v-for="item in data.series" :key="item.indicator">{{ item.title }} · {{ label(item,active) }}</p>
+      </div>
       <template v-else-if="row">
         <div class="meta">
           <p>当前快照回看历史 · 示例分档 {{ data.rule_version }}</p>
@@ -127,7 +131,7 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
             </div>
             <span>{{ reading(item,active) }}</span>
           </div>
-          <div class="axis"><span>{{ years[0] }}</span><span>{{ active }}</span><span>{{ years.at(-1) }}</span></div>
+          <div class="axis"><span>{{ years[0] }}</span><span>{{ years[Math.floor(years.length/2)] }}</span><span>{{ years.at(-1) }}</span></div>
         </div>
         <div class="explain">
           <b>{{ describeYear(data,row.indicator,active) }}</b>

@@ -26,9 +26,11 @@ function render(){
   const values=points.map(p=>p?.state_code!=null?p.value:null)
   const bounds=[...row.cuts,...values.filter((x):x is number=>x!=null)]
   const pad=Math.max(1.5,(Math.max(...bounds)-Math.min(...bounds))*.08)
-  const low=Math.min(...bounds)-pad, high=Math.max(...bounds)+pad
+  const low=Math.min(row.cuts[0]-pad,Math.min(...bounds)-pad/3)
+  const high=Math.max(row.cuts.at(-1)!+pad,Math.max(...bounds)+pad/3)
   const edges=[low,...row.cuts,high]
-  const compact=narrow || row.cuts.some((x,i)=>i && (x-row.cuts[i-1])/(high-low)<.115)
+  const pixelScale=(chart.getHeight()-54)/(high-low)
+  const compact=narrow || row.cuts.some((x,i)=>i && (x-row.cuts[i-1])*pixelScale<28)
   const index=years.indexOf(activeYear), value=values[index]
   const data=values.map((v,i)=>({value:v,symbolSize:i===index?12:7}))
   // A change of definition keeps both observations but breaks the joining line.
@@ -50,7 +52,7 @@ function render(){
           {yAxis:edges[i+1]}])},
         markLine:{symbol:'none',silent:true,label:{show:false},lineStyle:{color:'#526b76'},data:[{xAxis:index}]},
         markPoint:{symbolSize:1,silent:true,data:value==null?[]:[{coord:[index,value]}],
-          label:{position:value!=null && value>(low+high)/2?'bottom':'top',distance:14,
+          label:{position:value!=null && value>(low+high)/2?'bottom':'top',distance:narrow?32:48,
             align:index<years.length*.35?'left':index>years.length*.65?'right':'center',
             formatter:value==null?'':`${activeYear} · ${numberText(value,row.cuts)}%`,
             color:'white',backgroundColor:'#113544',padding:[6,9],borderRadius:5}}

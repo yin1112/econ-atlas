@@ -42,6 +42,45 @@ async function start(page:Page, data=sample()) {
 const open=(page:Page)=>page.getByRole('button',{name:'经济评价',exact:true}).click({timeout:2500})
 const panel=(page:Page)=>page.getByRole('dialog',{name:'经济评价'})
 
+test('全部空白明确区分未同步与未覆盖',async({page})=>{
+  const data=comparison()
+  data.series.forEach((row,i)=>{row.points=[];row.status=i?'not_synced':'uncovered'})
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await expect(view).toContainText('暂无可用年度观测')
+  await expect(view).toContainText('未覆盖')
+  await expect(view).toContainText('未同步')
+  await expect(view.getByRole('img')).toHaveCount(0)
+})
+
+for(const width of [375,1440]){
+  test(`${width} 第四条规则可切换、键盘回看、核对来源`,async({page})=>{
+    await page.setViewportSize({width,height:width===375?812:900})
+    const data=comparison()
+    data.series.push({...data.series[0],indicator:'UNEMPLOYMENT',title:'测试失业率'})
+    await start(page,data)
+    await page.route('**/lineage/UNEMPLOYMENT/CHN/2024*',r=>r.fulfill({json:{
+      indicator:'UNEMPLOYMENT',code:'TEST',raw_value:.2181,unit:'%',selected:true,economy:'CHN',
+      source:'WDI',batch:'B1',snapshot_id:'S1',period:'2024',url:'https://example.org'
+    }}))
+    await open(page)
+    const view=panel(page)
+    await expect(view.locator('.switch')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await open(page)
+    await view.getByRole('button',{name:/测试失业率 2023/}).click()
+    await page.keyboard.press('ArrowRight')
+    await expect(view.locator('.switch')).toContainText('2024 年')
+    await expect(view.getByRole('img',{name:/测试失业率/})).toBeVisible()
+    if(width===1440) await expect(view.locator('svg')).toContainText('低通胀')
+    await view.getByRole('button',{name:'核对原始记录'}).click()
+    await expect(view).toContainText('原始记录 TEST · 0.2181%')
+    expect(await view.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+  })
+}
+
 test('阶段裁剪至选中年，跨窗口定位历史转折',async({page})=>{
   const data=sample()
   data.series[0].segments=[
