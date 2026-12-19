@@ -6,7 +6,9 @@ export type StatePoint = {
   delta_pp:number|null; direction:string|null; batch?:string; source?:string; fallback?:boolean
   break_before?:boolean
 }
+type Segment={start:number;end:number;count:number;label:string;end_reason:string}
 export type StateSeries = {
+  segments:Segment[]
   indicator:string; title:string; unit:string; status:string; points:StatePoint[]
   cuts:number[]; labels:string[]; basis:string; limits:string; synced_at?:string
 }
@@ -15,11 +17,48 @@ type TopicPoint = StatePoint & {
   evidence:{indicator:string;role:string;value:number|null;source?:string;batch?:string;direction?:string}[]
 }
 export type Topic = {
+  segments:Segment[]
   id:string;title:string;basis:string;limits:string;next:string;points:TopicPoint[]
 }
 export type StateResponse = {
   topics:Topic[]
   name:string; economy:string; snapshot_id:string; rule_version:string; series:StateSeries[]
+}
+
+export function asSelected(segments:Segment[],year:number){
+  return segments.filter(s=>s.start<=year).map(s=>s.end<year?s:{
+    ...s,end:year,count:year-s.start+1,end_reason:'观察截止'
+  }).reverse()
+}
+
+type Summary=Pick<StatePoint,'value'|'batch'|'state_code'>
+type Baseline={version:string;snapshot:string;points:Map<string,Summary>;changes:string[]}
+// Page memory only: never used to fill a new observation or extend a run.
+const history=new Map<string,Baseline>()
+export function compareSnapshot(data:StateResponse){
+  const old=history.get(data.economy)
+  const points=new Map<string,Summary>()
+  const changes:string[]=[]
+  const version=data.rule_version
+  if(old && old.version!==version) changes.push(`评价口径变化：${old.version} → ${version}`)
+  for(const row of data.series){
+    for(const {year,value,batch,state_code} of row.points){
+      const id=`${row.indicator}:${year}`
+      points.set(id,{value,batch,state_code})
+      if(!old || old.version!==version) continue
+      const before=old.points.get(id)
+      const name=`${row.title} ${year}`
+      if(before?.value==null && value!=null) changes.push(`${name} 新增观测 ${value}%`)
+      else if(before?.value!=null && value==null) changes.push(`${name} 证据中断`)
+      else if(value!=null && before && before.value!==value)
+        changes.push(`${name} 历史修订 ${before.value}% → ${value}%`)
+    }
+  }
+  if(!old) changes.push('仅当前快照')
+  else if(!changes.length && old.snapshot===data.snapshot_id) return old.changes
+  else if(!changes.length) changes.push('快照更新，原值无变化')
+  history.set(data.economy,{version,snapshot:data.snapshot_id,points,changes})
+  return changes
 }
 
 export const colors=['#9681cf','#64a5df','#4ab49d','#eab344','#e6795a']

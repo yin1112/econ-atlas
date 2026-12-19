@@ -23,7 +23,7 @@ async function start(page:Page, data=sample()) {
   await page.route('**/api/v2/**',r=>{
     const url=new URL(r.request().url())
     const [kind,key,code]=url.pathname.slice(8).split('/')
-    const send=(body:object)=>r.fulfill({json:{snapshot_id:'S1',synced_at:'2026-01-01',...body}})
+    const send=(body:object)=>r.fulfill({json:{snapshot_id:data.snapshot_id,synced_at:'2026-01-01',...body}})
     if(kind==='regions') return send({regions,indicators})
     if(kind==='cycle') return send({clock:{phase:'暂无法判断'},indices:{},gaps:[],dimensions:{}})
     if(kind==='series') return send({...indicators.find(i=>i.indicator===key),region:regions.find(p=>p.code===code),
@@ -31,7 +31,7 @@ async function start(page:Page, data=sample()) {
     if(kind==='analysis') return send({yoy:{GDP_CURRENT_USD:20}})
     if(kind==='profile') return send({covered:2,total:2,insights:[{title:'周期',items:[]}],groups:[]})
     if(kind==='indicator-states'){
-      expect(url.searchParams.get('snapshot_id')).toBe('S1')
+      expect(url.searchParams.get('snapshot_id')).toBe(data.snapshot_id)
       return send({...data,economy:key,name:regions.find(p=>p.code===key)?.name})
     }
     return r.fallback()
@@ -41,6 +41,52 @@ async function start(page:Page, data=sample()) {
 
 const open=(page:Page)=>page.getByRole('button',{name:'经济评价',exact:true}).click({timeout:2500})
 const panel=(page:Page)=>page.getByRole('dialog',{name:'经济评价'})
+
+test('阶段裁剪至选中年，跨窗口定位历史转折',async({page})=>{
+  const data=sample()
+  data.series[0].segments=[
+    {start:2008,end:2008,count:1,state_code:'4',label:'高通胀',end_reason:'转档'},
+    {start:2009,end:2009,count:1,state_code:'0',label:'价格下降',end_reason:'缺期'},
+    {start:2023,end:2025,count:3,state_code:'1',label:'低通胀',end_reason:'转档'}]
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await view.getByText('近 10 年').click()
+  await view.getByText('阶段记录',{exact:true}).click()
+  await expect(view.locator('.history')).toContainText('2023—2024 · 2 年 · 观察截止')
+  await expect(view.locator('.history')).not.toContainText('2025')
+  await view.getByRole('button',{name:/2009—2009/}).click()
+  await expect(view.locator('.switch')).toContainText('2009 年')
+  await expect(view.locator('.explain')).toContainText('从「高通胀」转入「价格下降」')
+})
+
+test('test_revision 首访、重查失败、修订、新增、换版不混作转折',async({page})=>{
+  const data=sample()
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await expect(view).toContainText('仅当前快照')
+  await page.keyboard.press('Escape')
+  data.snapshot_id='S2'
+  await page.route('**/indicator-states/CHN*',r=>r.fulfill({status:409}),{times:1})
+  await open(page)
+  await page.getByRole('button',{name:'重新核对'}).click()
+  await page.route('**/indicator-states/CHN*',r=>r.fulfill({status:500}),{times:1})
+  await open(page)
+  await expect(view.getByText('重试评价')).toBeVisible()
+  data.series[0].points[3].value=.35
+  data.series[0].points.push({...data.series[0].points[4],year:2026,period:'2026'})
+  await view.getByText('重试评价').click()
+  await view.getByText(/更新复核/).click()
+  await expect(view.getByText(/2024 历史修订/)).toBeVisible()
+  await view.getByText(/回到末年/).click()
+  await expect(view).toContainText('2026 新增观测')
+  await page.keyboard.press('Escape')
+  data.rule_version='v2'
+  await open(page)
+  await expect(view).toContainText('评价口径变化')
+  await expect(view).not.toContainText('历史修订')
+})
 
 test('零值持平，上一年缺值不宣称转折，无批次不生成链接',async({page})=>{
   const data=sample()

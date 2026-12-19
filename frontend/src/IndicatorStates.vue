@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import StateChart from './StateChart.vue'
 import StateSource from './StateSource.vue'
-import { describeYear, interval } from './indicatorStates'
+import { asSelected, compareSnapshot, describeYear, interval } from './indicatorStates'
 import type { Study } from './metrics'
 import { at, colors, label, reading, visibleYears, numberText, loadStates, type StateResponse, type WindowSize } from './indicatorStates'
 
@@ -12,6 +12,7 @@ const opened=ref(false)
 const retry=ref(0)
 const failed=ref(false)
 const data=shallowRef<StateResponse>()
+const changes=ref<string[]>([])
 const selectedYear=ref(props.study.year)
 const preview=ref<number|null>(null)
 const active= computed(()=>preview.value??selectedYear.value)
@@ -23,6 +24,14 @@ const point=computed(()=>row.value && at(row.value,active.value))
 const topics=computed(()=>data.value?.topics.map(topic=>({
   ...topic, point:topic.points.find(p=>p.year===active.value)
 })))
+const histories=computed(()=>[row.value,...(data.value?.topics??[])].map(item=>({
+  title:item?.title, runs:asSelected(item?.segments??[],selectedYear.value)
+})))
+function jump(year:number){
+  if(!years.value.includes(year)) range.value='all'
+  pin(year)
+  dialog.value?.scrollTo({top:0})
+}
 const years=computed(()=>visibleYears(data.value?.series??[],props.study.year,range.value))
 function zoom(size:WindowSize){
   range.value=size
@@ -51,7 +60,10 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
   try {
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
     const result=await loadStates(region,snapshot,signal)
-    if(!signal.aborted) data.value=result
+    if(!signal.aborted){
+      changes.value=compareSnapshot(result)
+      data.value=result
+    }
   } catch {
     if(!controller.signal.aborted) failed.value=true
   }
@@ -138,12 +150,28 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
             <p>限制：{{ topic.limits }} 下一步：{{ topic.next }}</p>
           </article>
         </details>
+        <details class="history">
+          <summary>阶段记录</summary>
+          <p>截至锁定年 {{ selectedYear }} · 点击阶段回到起点</p>
+          <article v-for="item in histories" :key="item.title">
+            <b>{{ item.title }}</b>
+            <p v-if="!item.runs.length">暂缺可比阶段</p>
+            <div v-for="run in item.runs" :key="run.start">
+              <button @click="jump(run.start)">{{ run.label }} · {{ run.start }}—{{ run.end }} · {{ run.count }} 年 · {{ run.end_reason }}</button>
+            </div>
+          </article>
+        </details>
         <details>
           <summary>区间如何划分？查看阈值、口径与局限</summary>
           <p>{{ row.basis }} · {{ row.limits }}</p>
           <p v-for="(name,i) in row.labels" :key="name">{{ name }}：{{ interval(row.cuts,i) }}</p>
           <p>观测原值 {{ point?.value??'—' }} {{ row.unit }} · 样本 2000—{{ years.at(-1) }} · 快照 {{ data.snapshot_id }}</p>
         </details>
+        <details v-if="changes.length>1">
+          <summary>更新复核 · {{ changes.length }} 项变化</summary>
+          <p v-for="change in changes" :key="change">{{ change }}</p>
+        </details>
+        <p v-else>{{ changes[0] }}</p>
         <StateSource :key="`${row.indicator}:${active}`" :indicator="row.indicator" :economy="data.economy"
           :snapshot="data.snapshot_id" :point="point"/>
       </template>

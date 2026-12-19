@@ -1,5 +1,6 @@
 """Derive annual sign pairs only from comparable, same-snapshot observations."""
 from .evaluation_rules import RULES
+from .evaluation_history import track
 
 
 def sign(value):
@@ -7,7 +8,6 @@ def sign(value):
 
 
 def evaluate_topics(series: list[dict]) -> list[dict]:
-    from .indicator_states import track
     rows = {r["indicator"]: r for r in series}
     indexed = {key: {p["year"]: p for p in row["points"]} for key, row in rows.items()}
     years = sorted({y for points in indexed.values() for y in points})
