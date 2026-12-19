@@ -9,6 +9,7 @@ type Input = {
   value:number; unit:string; synced_at:string; area:string; fallback:boolean
 }
 type Reading = {
+  evaluation?:string|null
   id:string; title:string; value:number|null; unit:Unit; frequency:string; period:string; last:string|null
   status:string; note:string; change:number|null; changeUnit:string; before:number|null
   benchmark:number|null; history:{year:string; value:number|null}[]
@@ -111,6 +112,8 @@ watch([query,retry],async ([url],old,cleanup)=>{
           <div class="meta"><h2>{{ selected.title }}</h2><button @click="selected=undefined">关闭</button></div>
           <strong>{{ selected.period }} · {{ show(selected) }}</strong>
           <p>{{ selected.note }}</p>
+          <p v-if="selected.evaluation">年度示例分档 {{ selected.evaluation }} · 在周期摘要打开经济评价</p>
+          <p v-else>尚无评价规则</p>
           <p v-if="selected.value==null">{{ status[selected.status] }} · 最近有效期 {{ selected.last ?? '—' }}</p>
           <p>上年同期 {{ show(selected,selected.before) }} · 变化 {{ delta(selected) }}</p>
           <p>同期参照 {{ study.reference }}：{{ show(selected,selected.benchmark) }}</p>

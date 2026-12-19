@@ -151,6 +151,16 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
             <p>规则：{{ topic.basis }}</p>
             <p v-if="topic.point?.contribution!=null">价格贡献 {{ numberText(topic.point.contribution) }} 个百分点 ·
               重构本币名义增速 {{ numberText(topic.point.nominal!) }}%</p>
+            <template v-if="topic.point?.residual!=null">
+              <p>按本币 GDP 原值复算同比 {{ numberText(topic.point.observed_nominal!) }}% ·
+                复算值减重构值：残差 {{ numberText(topic.point.residual) }} 个百分点</p>
+              <p v-for="v in topic.point.nominal_inputs" :key="v.period">
+                {{ v.period }} 年 {{ v.value }} {{ v.unit }} · {{ v.source }}
+                <a :href="`/api/v2/lineage/${v.indicator}/${data.economy}/${v.period}?batch=${encodeURIComponent(v.batch)}&snapshot_id=${data.snapshot_id}`"
+                  target="_blank" rel="noopener">批次 {{ v.batch }}</a>
+              </p>
+            </template>
+            <p v-else-if="topic.point?.nominal!=null">缺少可比的相邻年度本币 GDP，未核对残差。</p>
             <p>限制：{{ topic.limits }} 下一步：{{ topic.next }}</p>
           </article>
         </details>
@@ -171,13 +181,15 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
           <p v-for="(name,i) in row.labels" :key="name">{{ name }}：{{ interval(row.cuts,i) }}</p>
           <p>观测原值 {{ point?.value??'—' }} {{ row.unit }} · 样本 2000—{{ years.at(-1) }} · 快照 {{ data.snapshot_id }}</p>
         </details>
+        <StateSource :key="`${row.indicator}:${active}`" :indicator="row.indicator" :economy="data.economy"
+          :snapshot="data.snapshot_id" :point="point"/>
+      </template>
+      <template v-if="data">
         <details v-if="changes.length>1">
           <summary>更新复核 · {{ changes.length }} 项变化</summary>
           <p v-for="change in changes" :key="change">{{ change }}</p>
         </details>
         <p v-else>{{ changes[0] }}</p>
-        <StateSource :key="`${row.indicator}:${active}`" :indicator="row.indicator" :economy="data.economy"
-          :snapshot="data.snapshot_id" :point="point"/>
       </template>
     </dialog>
   </Teleport>

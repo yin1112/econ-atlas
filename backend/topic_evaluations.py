@@ -1,10 +1,29 @@
 """Derive annual sign pairs only from comparable, same-snapshot observations."""
 from .evaluation_rules import RULES
 from .evaluation_history import track
+from .analytics import evaluate
 
 
 def sign(value):
     return 1 if value > 0 else -1 if value < 0 else 0
+
+
+def check_nominal(points, levels):
+    """Compare the reconstructed rate with same-vintage local-currency levels."""
+    by_year = {p["year"]: p for p in levels}
+    for p in points:
+        p.update(residual=None, observed_nominal=None, nominal_inputs=[])
+        if p["nominal"] is None:
+            continue
+        pair = [by_year.get(y, {}) for y in (p["year"]-1, p["year"])]
+        if pair[0].get("definition") != pair[1].get("definition") or pair[1].get("break_before"):
+            continue
+        observed = evaluate("YOY", [v.get("value") for v in pair])
+        if observed is not None:
+            p.update(observed_nominal=observed, residual=observed-p["nominal"],
+                     nominal_inputs=[{key: v.get(key) for key in
+                                      ("period", "value", "unit", "source", "batch", "indicator", "fallback")}
+                                     for v in pair])
 
 
 def evaluate_topics(series: list[dict]) -> list[dict]:

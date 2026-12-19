@@ -8,11 +8,14 @@ export type StatePoint = {
 }
 type Segment={start:number;end:number;count:number;label:string;end_reason:string}
 export type StateSeries = {
+  snapshot_id?:string; economy?:string
   segments:Segment[]
   indicator:string; title:string; unit:string; status:string; points:StatePoint[]
   cuts:number[]; labels:string[]; basis:string; limits:string; synced_at?:string
 }
 type TopicPoint = StatePoint & {
+  observed_nominal?:number|null; residual?:number|null
+  nominal_inputs?:{period:string;value:number;unit:string;source:string;batch:string;indicator:string}[]
   label:string; contribution:number|null; nominal:number|null
   evidence:{indicator:string;role:string;value:number|null;source?:string;batch?:string;direction?:string}[]
 }
@@ -31,7 +34,7 @@ export function asSelected(segments:Segment[],year:number){
   }).reverse()
 }
 
-type Summary=Pick<StatePoint,'value'|'batch'|'state_code'>
+type Summary=Pick<StatePoint,'value'|'batch'|'state_code'|'year'> & {title:string}
 type Baseline={version:string;snapshot:string;points:Map<string,Summary>;changes:string[]}
 // Page memory only: never used to fill a new observation or extend a run.
 const history=new Map<string,Baseline>()
@@ -44,7 +47,7 @@ export function compareSnapshot(data:StateResponse){
   for(const row of data.series){
     for(const {year,value,batch,state_code} of row.points){
       const id=`${row.indicator}:${year}`
-      points.set(id,{value,batch,state_code})
+      points.set(id,{value,batch,state_code,year,title:row.title})
       if(!old || old.version!==version) continue
       const before=old.points.get(id)
       const name=`${row.title} ${year}`
@@ -52,6 +55,11 @@ export function compareSnapshot(data:StateResponse){
       else if(before?.value!=null && value==null) changes.push(`${name} 证据中断`)
       else if(value!=null && before && before.value!==value)
         changes.push(`${name} 历史修订 ${before.value}% → ${value}%`)
+    }
+  }
+  if(old?.version===version){
+    for(const [id,previous] of old.points){
+      if(previous.value!=null && !points.has(id)) changes.push(`${previous.title} ${previous.year} 证据中断`)
     }
   }
   if(!old) changes.push('仅当前快照')
@@ -105,5 +113,7 @@ export function label(row:StateSeries, year:number){
 export async function loadStates(economy:string,snapshotId:string,signal:AbortSignal) {
   const data=await readSnapshot<StateResponse>(`/api/v2/indicator-states/${economy}`,snapshotId,signal)
   if(data.economy!==economy || !data.series.length) throw Error('评价对象或序列不符')
+  if(data.series.some(r=>(r.snapshot_id!=null && r.snapshot_id!==snapshotId) ||
+    (r.economy!=null && r.economy!==economy))) throw Error('评价输入不一致')
   return data
 }

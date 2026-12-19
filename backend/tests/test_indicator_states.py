@@ -50,6 +50,30 @@ def test_state_snapshot(client):
         assert point.get("fallback") == original["points"][23].get("fallback")
 
 
+def test_profile_separates_unrated_from_missing(client):
+    board = client.get("/api/v2/profile/CHN/2023").json()
+    readings = {item["id"]: item for g in board["groups"] for item in g["items"]}
+    assert readings["GDP_CURRENT_USD"]["value"] and readings["GDP_CURRENT_USD"]["evaluation"] is None
+    assert readings[CPI]["evaluation"] == "annual-bands-v1"
+
+
+def test_nominal_check_keeps_residual_separate(db,rows):
+    values = {"NY.GDP.MKTP.CN": 104, "NY.GDP.MKTP.KD.ZG": 5, "NY.GDP.DEFL.KD.ZG": -1}
+    for r in rows:
+        if r["countryiso3code"] == "CHN" and r["indicator"]["id"] == "NY.GDP.MKTP.CN":
+            r["value"] = 100
+    rows.extend(dict(countryiso3code="CHN",date="2024",indicator={"id":key},value=v)
+                for key,v in values.items())
+    sync(db)
+    body = TestClient(create_app(db)).get("/api/v2/indicator-states/CHN").json()
+    p = body["topics"][1]["points"]
+    assert p[23]["residual"] is None
+    assert p[24]["nominal"] == pytest.approx(3.95)
+    assert p[24]["observed_nominal"] == pytest.approx(4)
+    assert p[24]["residual"] == pytest.approx(.05)
+    assert [e["value"] for e in p[24]["nominal_inputs"]] == [100,104]
+
+
 def test_state_rejections(client):
     path = "/api/v2/indicator-states/"
     for query, status in [("CHN?snapshot_id=old", 409), ("WLD", 404), ("XXX", 404),

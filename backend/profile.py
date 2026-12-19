@@ -1,5 +1,6 @@
 """Project the resolved snapshot into comparable, period-labelled evidence."""
 from fastapi import HTTPException
+from .evaluation_rules import resolve_rule
 
 GROUPS = (
     ("经济规模", "GDP_CURRENT_USD GDP_PC_CURRENT_USD", "GDP_PC_PPP", "美元规模受汇率影响，人均产出不等于个人收入。"),
@@ -90,7 +91,9 @@ def reading(key, series, benchmark, year, window, policy):
         status = "not_connected"
     periods = [period,prior] + ([previous(prior)] if key in DERIVED else [])
     inputs = [points[t] for t in periods if t in points and points[t]["value"] is not None]
+    rule = resolve_rule(key, info["region"].code, freq, unit)
     return dict(id=key, title=DERIVED.get(key,info["title"]), value=value, unit=unit,
+                evaluation=rule.version if rule else None,
                 note=info["note"], frequency=freq, period=period, last=last, status=status,
                 before=before, change=change, changeUnit={"%":"个百分点","月":"月"}.get(unit,"%"),
                 formula="100 × (当期 / 上年同期 − 1)" if key in DERIVED else None,

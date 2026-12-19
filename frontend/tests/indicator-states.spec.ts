@@ -42,6 +42,31 @@ async function start(page:Page, data=sample()) {
 const open=(page:Page)=>page.getByRole('button',{name:'经济评价',exact:true}).click({timeout:2500})
 const panel=(page:Page)=>page.getByRole('dialog',{name:'经济评价'})
 
+test('重查后整条序列未同步应标明证据中断',async({page})=>{
+  const data=comparison()
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await expect(view).toContainText('仅当前快照')
+  await page.keyboard.press('Escape')
+  data.snapshot_id='S2'
+  data.series[2].points=[]
+  data.series[2].status='not_synced'
+  await page.route('**/indicator-states/CHN*',r=>r.fulfill({status:409}),{times:1})
+  await open(page)
+  await page.getByRole('button',{name:'重新核对'}).click()
+  await open(page)
+  await expect(view).toContainText('实际 GDP 增速 2024 证据中断')
+})
+
+test('拒绝混入另一快照的序列',async({page})=>{
+  const data=comparison()
+  Object.assign(data.series[1],{snapshot_id:'OLD'})
+  await start(page,data)
+  await open(page)
+  await expect(panel(page).getByText('重试评价')).toBeVisible()
+})
+
 test('全部空白明确区分未同步与未覆盖',async({page})=>{
   const data=comparison()
   data.series.forEach((row,i)=>{row.points=[];row.status=i?'not_synced':'uncovered'})
@@ -171,12 +196,14 @@ test('专题判断依据定位同年证据',async({page})=>{
   const data=comparison()
   data.topics=[{id:'growth_price_mix',title:'量价组合',basis:'算术贡献',limits:'不解释因果',next:'核对汇率',
     points:[{year:2024,label:'实际产出增长，产出价格下降',years_in_state:2,contribution:-.966,nominal:4.034,
+      observed_nominal:4,residual:-.034,nominal_inputs:[],
       evidence:[{indicator:'GDP_REAL_GROWTH',role:'实际增速',value:5,source:'WDI',batch:'B1'}]}]}]
   await start(page,data)
   await open(page)
   const view=panel(page)
   await view.getByText('判断依据',{exact:true}).click()
   await expect(view).toContainText('-0.97 个百分点')
+  await expect(view).toContainText('残差 -0.03 个百分点')
   await view.getByRole('button',{name:/实际增速.*5%/}).click()
   await expect(view.getByRole('heading',{name:/实际 GDP 增速/})).toBeVisible()
 })

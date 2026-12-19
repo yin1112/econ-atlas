@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from .evaluation_history import segments, track
 from .evaluation_rules import RULES, VERSION, EvaluationPoint, resolve_rule
-from .topic_evaluations import evaluate_topics
+from .topic_evaluations import check_nominal, evaluate_topics
 
 
 def band_index(indicator, value):
@@ -54,6 +54,9 @@ def build_states(service, economy: str) -> dict:
                            cuts=rule.cuts if applicable else (), labels=rule.labels if applicable else (),
                            basis=rule.basis, limits=rule.limits, rule_version=rule.version))
     topics = evaluate_topics(series)
+    for topic in topics:
+        if topic["id"] == "growth_price_mix":
+            check_nominal(topic["points"], service.series("GDP_CURRENT_LCU", economy)["points"])
     end = max((p["year"] for r in series for p in r["points"] if p["value"] is not None), default=0)
     for row in series + topics:
         row["segments"] = segments(row["points"], end)
