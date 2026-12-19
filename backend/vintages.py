@@ -95,6 +95,11 @@ def save_releases(db, rows, content, url):
         conn.execute("""create temp table incoming as select unnest(?) as series_id,unnest(?) as source,
                      unnest(?) as period,unnest(?) as release_id,? as batch,unnest(?)::json as payload""",
                      [*map(list,zip(*pending)),sha,[json.dumps(r,sort_keys=True) for r in pending.values()]])
+        feed = rows[0].get("research_feed")
+        if feed and feed!="IN_REPO" and conn.execute("""
+            select 1 from raw.releases a anti join incoming b using(series_id,source,period)
+            where a.payload->>'research_feed' = ? limit 1""",[feed]).fetchone():
+            raise ValueError("已覆盖序列或时期丢失")
         conflicts = conn.sql("""select a.payload,b.payload from incoming a join raw.releases b
                               using(series_id,source,period,release_id) where a.payload<>b.payload""").fetchall()
         if any(json.loads(a)!=json.loads(b) for a,b in conflicts):

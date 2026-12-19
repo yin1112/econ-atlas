@@ -32,6 +32,8 @@ def prepare(service,economy,*,comparison=False):
     nbs = economy=="CHN" and service.snapshot.mode=="as_of"
     canada = economy=="CAN" and not comparison
     for (ind,area,t),row in service.index.items():
+        if row.get("frequency")=="A":
+            continue
         if ind.startswith("ARCH_")!=archived:
             continue
         if (ind=="GDP_REAL_SA_Q" and not canada) or (ind=="GDP_REAL_Q" and canada):
@@ -85,7 +87,7 @@ def cycle(service,economy,quarter,snapshot):
     for label in ("就业","需求","房地产"):
         dim = result["dimensions"][label]
         if dim and dim["delta"] and momentum:
-            direction = -1 if dim["indicator"] in ("UNRATE","UNEMPLOYMENT_Q") else 1
+            direction = -1 if dim["indicator"] in ("UNRATE","UNEMPLOYMENT_Q","ILO_UN") else 1
             (support if direction*dim["delta"]*momentum>0 else conflicts).append(label)
     evidence = []
     for ind,rows in prepared[1].items():
@@ -112,9 +114,11 @@ def compare(service,economies,quarter):
         raise HTTPException(422,"美国历史采样与其他国家季调口径不同，不可并列比较")
     rows = []
     for economy in economies:
-        result = study(prepare(service,economy,comparison=True),quarter,service.snapshot.as_of or date.today())
+        prepared = prepare(service,economy,comparison=True)
+        result = study(prepared,quarter,service.snapshot.as_of or date.today())
         if economy=="CAN":
             result["gaps"].append("加拿大仅有季调实际 GDP，不参与未季调比较")
         rows.append(dict(economy=economy,quarter=quarter,clock=result["clock"],gaps=result["gaps"],
+                         cli=prepared[0].get("CLI",{}).get(quarter),
                          **asdict(service.snapshot)))
     return dict(rows=rows,**asdict(service.snapshot))

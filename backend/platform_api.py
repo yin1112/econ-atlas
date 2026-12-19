@@ -232,6 +232,21 @@ class StandardService:
         return dict(info, points=points, count=len(valid),first=valid[0] if valid else None,
                     last=valid[-1] if valid else None)
 
+    def research(self,economy,year):
+        from .sources.trade import shares
+        from .sources.surveys import score
+        points,trade,survey = [],[],[]
+        for (ind,area,t),row in self.index.items():
+            if area not in (economy,"WLD") or not row.get("research_feed") or row["value"] is None:
+                continue
+            if ind in ("TANKAN","TANKAN_NEXT") and t[:4]<=str(year) and row.get("published_at"):
+                survey.append(row)
+            if t[:4]==str(year):
+                (trade if ind.startswith("TRADE_") else points).append(row)
+        return dict(points=sorted(points,key=lambda r:(r["indicator"],r["period"])),
+                    trade=shares(sorted(trade,key=lambda r:r["indicator"])),
+                    survey=score(survey) if survey else None)
+
     def calculate(self, req):
         ind,code,op = req.indicator,req.economy,req.operation
         info = self.metadata(ind,code,req.frequency)
@@ -322,6 +337,22 @@ def install(app, db, config):
         result["failed_feeds"] = sorted(feed for feed in {m.feed for m in service.profile.values()}
                                         if db.with_suffix(f".{feed}.sync-failed").exists())
         return {**result,**asdict(service.snapshot)}
+
+    @router.get("/sources/{economy}/{year}")
+    def sources(economy:str,year:int,service=Depends(context)):
+        ordinal(str(year),"A")
+        if economy not in service.bis.areas:
+            raise HTTPException(404,"未知经济体")
+        failed = sorted(p.name.split(".")[-2] for p in db.parent.glob(db.stem+".*.sync-failed"))
+        return dict(**service.research(economy,year),failed=failed,**asdict(service.snapshot))
+
+    @router.get("/trade/{economy}")
+    def trade(economy:str,year:int,flow:Literal["X","M"],partner:int|None=None,
+              chapter:str|None=None,service=Depends(context)):
+        result = sources(economy,year,service)
+        rows = [r for r in result["trade"] if r["flow"]==flow and
+                (partner is None or r["partner"]==partner) and (chapter is None or r["chapter"]==chapter)]
+        return dict(rows=rows,partial=True,**asdict(service.snapshot))
 
     @router.get("/series")
     @router.get("/series/{indicator}/{economy}")

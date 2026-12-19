@@ -17,6 +17,7 @@ const {data,error,retry}=useCycle<CycleResult>(()=>props.policy==='latest'||hist
 const locked=computed(()=>`${query.value}&snapshot_id=${data.value?.snapshot_id}`)
 const names:Record<string,string>={LEI:'领先',CEI:'同步',LAG:'滞后'}
 const labels:Record<string,string>={
+  EU_STOCK:'Eurostat 产成品库存调查',ILO_UN:'ILOSTAT 15 岁以上失业率',
   GDP_YOY_Q:'实际 GDP 同比',CPI_YOY_M:'CPI 同比均值',INDPRO:'工业生产同比',
   CPILFESL:'核心 CPI 同比',M2SL:'M2 同比',POLICY_RATE:'季末政策利率',
   PRIVATE_NFC_CREDIT_GDP:'私人非金融信贷 / GDP',CREDIT_IMPULSE:'信用脉冲',
@@ -78,10 +79,10 @@ const detail=useCycle<CycleResult>(()=>focus.value&&data.value?`cycle/${props.st
           <p>同向：{{ data.support?.join('、')||'暂无' }} · 反向：{{ data.conflicts?.join('、')||'暂无' }}</p>
           <div class="facts"><div v-for="(d,key) in data.dimensions" :key="key">
             <b>{{ key }}</b>
-            <template v-if="d"><p>{{ labels[d.indicator]||d.indicator }} · {{ fmt(d.value,d.indicator==='ISRATIO'?'':d.indicator==='CREDIT_IMPULSE'?' 个百分点':'%') }}</p>
+            <template v-if="d"><p>{{ labels[d.indicator]||d.indicator }} · {{ fmt(d.value,d.indicator==='ISRATIO'?'':d.indicator==='EU_STOCK'?' 余额点':d.indicator==='CREDIT_IMPULSE'?' 个百分点':'%') }}</p>
               <small v-if="key==='库存'">{{ d.phase||'缺少库存水平，无法判断补库或去库' }}</small>
               <small v-if="d.indicator==='CREDIT_IMPULSE'">私人非金融部门融资流量占 GDP 比重的同比变化</small>
-              <small>较上季 {{ fmt(d.delta,d.indicator==='ISRATIO'?'':' 个百分点') }}</small></template>
+              <small>较上季 {{ fmt(d.delta,d.indicator==='ISRATIO'?'':d.indicator==='EU_STOCK'?' 点':' 个百分点') }}</small></template>
             <p v-else>证据不足</p>
           </div></div>
           <details>

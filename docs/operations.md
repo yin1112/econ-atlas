@@ -1,5 +1,13 @@
 # 操作手册
 
+## v1.1 扩展来源
+
+更新 `requirements.txt` 依赖，停 API，备份 `data/` 和目录配置。先完成已有年度、BIS、画像及周期同步。`python -m backend.source_sync` 逐文件同步扩展来源，贸易默认尝试 13 国 2024 年。可指定 `--source OECD`、`--source PBOC`、`--source BoJ` 或 `--source Comtrade --economy CHN --year 2024`。`--economy`、`--year` 只限定贸易；其他来源的固定报告期见[覆盖矩阵](data/research-sources.md)。
+
+失败返回非零并写 `data/atlas.<任务>.sync-failed`，已成功批次保留。按来源重试，限流时按服务端提示稍后再试。运行 `python -m backend.store --verify` 核对原件，重启 API，刷新目录。若需撤销，停 API 并整体恢复备份。本次沿用 `cycle.duckdb`，无需修改表结构。
+
+接口示例：`/api/v2/sources/CHN/2024`、`/api/v2/trade/CHN?year=2024&flow=X&partner=0&chapter=85`、`/api/v2/series/GOLD/WLD`。使用目录 `snapshot_id` 锁定版本；`mode=as_of` 另传含时区的 `as_of`。明细 `indicator` 用于 `/api/v2/lineage/{indicator}/{economy}/{period}`。
+
 在项目根目录激活 `econ-atlas`。API 监听 8000，Vite 监听 5173，文档站监听 8001。运行命令见仓库 README。
 
 ## v1.0 日常使用

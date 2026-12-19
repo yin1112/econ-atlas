@@ -3,6 +3,7 @@ import { fmt, useCycle, type Clock } from './cycle'
 const props=defineProps<{region:string;start:string;end:string;query:string}>()
 const emit=defineEmits<{select:[quarter:string]}>()
 type History = {
+  survey?:{hits:number;n:number;baseline_hits:number;baseline_n:number}
   rows:(Clock & {quarter:string;sampled_at:string|null;first_phase:string;revised:boolean})[]
   turns:{quarter:string;direction:string;confirmed_period:string|null;confirmed_at:string|null}[]
   sampled_turns:History['turns']
@@ -31,6 +32,8 @@ const {data,error,retry}=useCycle<History>(()=>`cycle-history/${props.region}?st
       <p v-for="r in data.rows" :key="r.quarter">{{ r.quarter }} · {{ r.sampled_at ? `${r.sampled_at} ${r.first_phase}` : '无完整发布版本' }} {{ r.revised?'· 象限不同':'' }}</p>
     </details>
     <h3>历史时点回测</h3>
+    <p v-if="data.survey?.n">日本短观 · 窗口内大型制造业下季景气方向命中 {{ data.survey.hits }}/{{ data.survey.n }}，
+      方向延续基准 {{ data.survey.baseline_hits }}/{{ data.survey.baseline_n }}。排除持平与缺季，独立于 GDP 回测。</p>
     <p v-if="data.backtest.n">领先指数方向命中 {{ data.backtest.hits }}/{{ data.backtest.n }} · 方向延续基准 {{ fmt(data.backtest.baseline*100,'%') }} · 误报 {{ data.backtest.false_positive }} · 漏报 {{ data.backtest.missed }}</p>
     <p v-else>不可回测：缺少连续且可核验的历史发布版本或领先信号。最新修订值不代替当时数据。</p>
     <small v-if="data.backtest.calibrated_n">仅按此前至少四次结果选择表现较好的规则，样本外命中 {{ data.backtest.calibrated_hits }}/{{ data.backtest.calibrated_n }}。小样本不代表预测能力。</small>

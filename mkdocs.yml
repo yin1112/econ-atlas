@@ -62,6 +62,7 @@ nav:
   - 指标字典: data/indicators.md
   - 第二来源评估: data/finance-sources.md
   - 经济周期发布档案: data/cycle-sources.md
+  - 研究扩展来源: data/research-sources.md
   - 操作手册: operations.md
   - 总体设计: architecture/overview.md
   - 架构决策:
@@ -76,6 +77,7 @@ nav:
       - 009 国别金融来源: architecture/decisions/009-country.md
       - 011 画像扩展来源: architecture/decisions/011-profile.md
       - 012 研究条件与快照: architecture/decisions/012-study-context.md
+      - 013 多维证据与发布档案: architecture/decisions/013-research-sources.md
       - 010 统一层发布版本: architecture/decisions/010-cycle-vintages.md
   - 迭代记录:
       - v0.1 实施: superpowers/plans/2026-12-18-v0.1.md

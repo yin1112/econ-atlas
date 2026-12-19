@@ -20,7 +20,10 @@ def test_v1_reuses_frozen_latest_view(db, rows, monkeypatch):
     monkeypatch.setattr(platform_api, "released_index", lambda *_: pytest.fail("重复构造发布索引"))
     response = client.get("/api/v2/series/GDP_CURRENT_USD/CHN", params={"snapshot_id": snapshot})
     assert response.json()["snapshot_id"] == snapshot
-    assert client.get("/openapi.json").json()["info"]["version"] == "1.0.0"
+    schema = client.get("/openapi.json").json()
+    assert schema["info"]["version"] == "1.1.0"
+    assert "/api/v2/sources/{economy}/{year}" in schema["paths"]
+    assert "/api/v2/trade/{economy}" in schema["paths"]
 
 
 def test_gdp_alignment(db, rows):

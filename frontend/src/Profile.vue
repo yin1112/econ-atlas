@@ -8,6 +8,7 @@ import FinancePanel from './FinancePanel.vue'
 import Trend from './Trend.vue'
 import ProfileBoard from './ProfileBoard.vue'
 import CyclePanel from './CyclePanel.vue'
+import SourcePanel from './SourcePanel.vue'
 import StudyControls from './StudyControls.vue'
 
 const props = defineProps<{ catalog: Catalog; study: Study; mode:'profile'|'labour'|'finance' }>()
@@ -128,6 +129,7 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
       <button v-if="hasFinance" @click="emit('open','finance')">货币、利率与信贷</button>
     </div>
     <CyclePanel v-if="profile" :study="study" :policy="policy" :places="economies" :snapshot="catalog.snapshot_id" />
+    <SourcePanel v-if="profile" :region="region" :year="year" :snapshot="catalog.snapshot_id" />
     <FinancePanel v-if="finance" :region="region" :year="year" :base="base" :snapshot-id="catalog.snapshot_id" />
     <button v-if="profile" :aria-expanded="showAnnual" @click="showAnnual=!showAnnual">年度指标与国际比较</button>
     <section v-if="failed || calculationFailed" role="alert">读取失败或快照已变化，请重试或刷新页面。<button @click="retry++">重试</button></section>

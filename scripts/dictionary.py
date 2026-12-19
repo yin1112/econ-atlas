@@ -35,6 +35,10 @@ def render(catalog: Catalog) -> str:
         for key,m in catalog.cycle[family].items():
             lines.extend([f"## {m['title']}（周期）","",
                           f"`{key}` · {agency} · {m['frequency']} · {m['unit']} · {m.get('adjustment','SA')}。见[发布档案](cycle-sources.md)。",""])
+    lines += ["## 研究扩展（以实际快照为准）", "", "|编码|来源|口径|频率|单位|","|---|---|---|---|---|"]
+    for key,fields in catalog.cycle["research"].items():
+        lines.append("|"+"|".join([key,*fields])+"|")
+    lines.append("")
     for key,m in catalog.profile.items():
         lines.extend([f"## {m.title}", "", f"统一编码：`{key}`。[{m.code}]({m.source}) · {m.frequency} · {m.unit}。", "", m.note, ""])
     lines += ["## 国别金融来源", "", "仅在相同指标内按下列顺序取值。参考机构不代表直接接入。", "",

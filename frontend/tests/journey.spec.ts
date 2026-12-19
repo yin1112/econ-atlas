@@ -13,6 +13,7 @@ async function start(page:Page, options:{missing?:boolean; conflict?:boolean; de
     const url=new URL(r.request().url())
     const [kind,key,code]=url.pathname.slice(8).split('/')
     const send=(body:object)=>r.fulfill({json:{snapshot_id:latest,synced_at:'2026-01-01',...body}})
+    if(kind==='sources') return r.fallback()
     if(kind==='regions') return send({regions,indicators})
     if(kind==='series') return send({...indicators.find(i=>i.indicator===key),region:regions.find(p=>p.code===code),
       points:[{year:2023,value:1e12},...(code==='USA'?[]:[{year:2024,batch:'B1',source:'WDI',
@@ -37,6 +38,33 @@ async function start(page:Page, options:{missing?:boolean; conflict?:boolean; de
   })
   await page.goto('/')
 }
+
+test('扩展证据限定研究年和快照，切国后拒绝旧版本并可重试',async ({page})=>{
+  await page.setViewportSize({width:375,height:780})
+  let conflict=true
+  await page.route('**/api/v2/sources/**',route=>{
+    const u=new URL(route.request().url())
+    expect(u.searchParams.get('snapshot_id')).toBe('S1')
+    expect(u.pathname).toContain('/2024')
+    if(u.pathname.includes('USA') && conflict){
+      conflict=false
+      return route.fulfill({status:409})
+    }
+    return route.fulfill({json:{snapshot_id:'S1',failed:[],trade:[],points:[{
+      title:'领先指标',period:'2024-01',value:u.pathname.includes('USA')?99:100,
+      unit:'指数',source:'OECD',indicator:'CLI',batch:'abc',url:'https://example.org'}]}})
+  })
+  await start(page)
+  await page.getByText('景气、贸易与商品价格').click()
+  const panel=page.getByRole('region',{name:'扩展数据'})
+  await expect(panel).toContainText('100.00')
+  await page.getByLabel('研究对象').selectOption('USA')
+  await expect(panel).toContainText('快照已变化')
+  await expect(panel).not.toContainText('100.00')
+  await panel.getByText('重试').click()
+  await expect(panel).toContainText('99.00')
+  expect(await page.evaluate(()=>document.body.scrollWidth)).toBe(375)
+})
 
 test('入口与取消选国',async({page})=>{
   await start(page)

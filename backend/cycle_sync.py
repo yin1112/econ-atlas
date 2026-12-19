@@ -122,7 +122,16 @@ def verify_releases(db):
                 "published_at","timezone","date_label","economy","basis") if k in sample}
         if sample["source"] in ("CPI","QNEA","LS"):
             meta["areas"] = {s["economy"] for s in stored}
-        replay = parse_release(sample["source"],content,meta)
+        if "research_feed" in sample:
+            from .source_sync import parse
+            replay = parse(sample["research_feed"],content)
+            expected = {(r["indicator"],r["economy"],r["period"]):r for r in stored}
+            for r in replay:
+                original = expected.get((r["indicator"],r["economy"],r["period"]),{})
+                if any(original.get(k)!=v for k,v in r.items()):
+                    raise ValueError(f"扩展原件口径不一致: {url}")
+        else:
+            replay = parse_release(sample["source"],content,meta)
         def keys(rows):
             return sorted((s["indicator"],s["economy"],s["period"],s["value"],s.get("published_at")) for s in rows)
         if keys(replay)!=keys(stored):

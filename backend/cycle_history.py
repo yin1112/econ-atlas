@@ -4,6 +4,7 @@ from .cycle import prepare, study
 from .cycle_backtest import backtest
 from .cycle_transforms import shift
 from .vintages import publication
+from .sources.surveys import score
 
 
 def turns(momentum):
@@ -58,6 +59,11 @@ def history(service,economy,start,end):
         samples.append(sample)
         rows.append(dict(quarter=q,**obs["clock"],first_phase=sample["phase"],sampled_at=sample["visible_at"],
                          revised=sample["visible_at"] is not None and sample["phase"]!=obs["clock"]["phase"]))
-    return dict(rows=rows,turns=turns(rows),sampled_turns=turns(samples),
+    survey = None
+    if economy=="JPN":
+        survey = score([row for (ind,area,t),row in service.index.items()
+                        if area==economy and start<=t<=end and ind in ("TANKAN","TANKAN_NEXT")
+                        and row.get("published_at") and row["value"] is not None])
+    return dict(rows=rows,turns=turns(rows),sampled_turns=turns(samples),survey=survey,
                 backtest=backtest(samples,{"version":"0.9","rule":"LEI 变化方向","window":20}),
                 snapshot_id=service.snapshot.snapshot_id,mode=service.snapshot.mode,as_of=cutoff)

@@ -1,5 +1,9 @@
 # Econ Atlas · 经济图谱
 
+## v1.1 研究数据扩展
+
+在「国家研究」展开「景气、贸易与商品价格」，按所选年查看月季读数、全球商品基准、伙伴及商品章份额。日本可核对短观预期；周期比较新增 OECD CLI。已有 v1.0 用户更新依赖 `python -m pip install -r requirements.txt`，停 API 并备份后执行 `python -m backend.source_sync --economy CHN --year 2024`，校验后重启。经济体和年份仅限定贸易请求。详见[同步与恢复](docs/operations.md)和[实际覆盖](docs/data/research-sources.md)。
+
 ## v1.0 从一次选择开始研究
 
 打开「国家研究」，默认中国、2024 年（固定示例年）。先看体量、结构、周期、风险和潜力，再展开「维度详情」或「年度指标与国际比较」。点「经济增长、价格与汇率 → 核对 GDP 原始记录」，查当年原值、来源和批次；按 Esc 回到原问题。

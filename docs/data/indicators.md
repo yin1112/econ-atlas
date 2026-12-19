@@ -446,6 +446,51 @@ IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
 
 `USSTHPI` · FRED · 美国 · Q · 指数 · NSA。见[发布档案](cycle-sources.md)。
 
+## 研究扩展（以实际快照为准）
+
+|编码|来源|口径|频率|单位|
+|---|---|---|---|---|
+|DE_EURUSD|Bundesbank|欧洲央行欧元兑美元参考价（月末）|M|美元/欧元|
+|IN_REPO|RBI|政策回购利率（官网更新日快照）|M|%|
+|US_UPPER|Fed|联邦基金目标区间上限（调整月末次）|M|%|
+|FR_CPI|INSEE|法国 CPI 总指数未季调|M|2025=100|
+|CLI|OECD|综合领先指标（振幅调整）|M|指数|
+|CCICP|OECD|消费者信心|M|指数|
+|BCICP|OECD|商业信心|M|指数|
+|PRVM|OECD|工业生产 B–E 季调|M|2015=100|
+|EU_IP|Eurostat|工业生产 B–D 季节日历调整|M|2021=100|
+|EU_RETAIL|Eurostat|零售量 G47 季节日历调整|M|2021=100|
+|EU_GDP|Eurostat|实际 GDP 季节日历调整同比|Q|%|
+|EU_EMP|Eurostat|国内就业人数季节日历调整|Q|千人|
+|EU_HICP|Eurostat|HICP 总指数同比|M|%|
+|EU_STOCK|Eurostat|工业产成品库存调查季调|M|余额点|
+|ILO_UN|ILOSTAT|15 岁及以上失业率|Q|%|
+|ILO_EMP|ILOSTAT|15 岁及以上就业人口比率|Q|%|
+|ILO_LF|ILOSTAT|15 岁及以上劳动参与率|Q|%|
+|ILO_PAY|ILOSTAT|雇员平均名义月收入|A|本币|
+|CA_RATE|BoC|隔夜目标利率（月内末次观测）|M|%|
+|RU_RATE|CBR|关键利率（月内末次观测）|M|%|
+|KR_RATE|BoK|基准利率（调整月末次）|M|%|
+|UK_CPI|ONS|CPI 同比|M|%|
+|BR_IPCA|IBGE|IPCA|M|1993-12=100|
+|CN_MM0|PBOC|M0 月末余额|M|亿元|
+|CN_MM1|PBOC|M1 月末余额（2025 新口径）|M|亿元|
+|CN_MM2|PBOC|M2 月末余额|M|亿元|
+|CN_SOC|PBOC|社融存量|M|万亿元|
+|CN_LOAN_M|PBOC|社融中人民币贷款余额|M|万亿元|
+|CN_RATE_M|PBOC|同业拆借加权平均利率|M|%|
+|ZEW_DE|ZEW|德国经济预期|M|余额点|
+|IFO_DE|ifo|德国商业景气季调|M|2015=100|
+|TANKAN|BoJ|短观大型制造业景气|Q|DI点|
+|TANKAN_NEXT|BoJ|短观大型制造业下季预期（按调查季）|Q|DI点|
+|TANKAN_CAPEX|BoJ|大型全行业当财年含土地固定投资计划同比|Q|%|
+|TRADE|Comtrade|全球及指定伙伴货物进出口与 HS 章|A|美元|
+|BRENT|PinkSheet|布伦特原油|M|美元/桶|
+|GAS_US|PinkSheet|美国天然气|M|美元/百万英热单位|
+|GOLD|PinkSheet|黄金|M|美元/金衡盎司|
+|COPPER|PinkSheet|铜|M|美元/吨|
+|MAIZE|PinkSheet|玉米|M|美元/吨|
+
 ## 制造业增加值/GDP
 
 统一编码：`MANUFACTURING`。[NV.IND.MANF.ZS](https://api.worldbank.org/v2/en/indicator/NV.IND.MANF.ZS?downloadformat=csv) · A · %。
