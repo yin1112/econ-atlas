@@ -42,6 +42,38 @@ async function start(page:Page, data=sample()) {
 const open=(page:Page)=>page.getByRole('button',{name:'经济评价',exact:true}).click({timeout:2500})
 const panel=(page:Page)=>page.getByRole('dialog',{name:'经济评价'})
 
+test('零值持平，上一年缺值不宣称转折，无批次不生成链接',async({page})=>{
+  const data=sample()
+  Object.assign(data.series[0].points[3],{value:0,batch:null,since:2024,years_in_state:1,delta_pp:null})
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await expect(view.locator('.explain')).toContainText('自 2024 年起有记录')
+  await expect(view.locator('.explain')).toContainText('持平')
+  await expect(view.getByRole('button',{name:'核对原始记录'})).toBeDisabled()
+})
+
+test('价格方向相反，来源携带批次与快照，409 中止旧评价',async({page})=>{
+  const data=comparison()
+  data.topics=[{id:'price_alignment',points:[{year:2025,label:'消费价格上涨，产出价格下降 · 分化'}]}]
+  await start(page,data)
+  await page.route('**/lineage/**',r=>{
+    const url=new URL(r.request().url())
+    expect(url.pathname).toBe('/api/v2/lineage/CPI_INFLATION/CHN/2025')
+    expect(url.searchParams.get('batch')).toBe('B1')
+    expect(url.searchParams.get('snapshot_id')).toBe('S1')
+    return r.fulfill({status:409})
+  })
+  await open(page)
+  const view=panel(page)
+  await expect(view.locator('.switch')).toContainText('2024 年')
+  await page.keyboard.press('ArrowRight')
+  await expect(view.locator('.explain')).toContainText('消费价格上涨，产出价格下降 · 分化')
+  await view.getByRole('button',{name:'核对原始记录'}).click()
+  await expect(page.getByRole('button',{name:'重新核对'})).toBeVisible()
+  await expect(view).not.toBeVisible()
+})
+
 function comparison(){
   const data=sample(), cpi=data.series[0]
   data.series.push({...cpi,indicator:'GDP_DEFLATOR_INFLATION',title:'GDP 平减指数涨幅',

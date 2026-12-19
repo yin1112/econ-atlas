@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import StateChart from './StateChart.vue'
+import StateSource from './StateSource.vue'
+import { describeYear, interval } from './indicatorStates'
 import type { Study } from './metrics'
 import { at, colors, label, reading, visibleYears, numberText, loadStates, type StateResponse, type WindowSize } from './indicatorStates'
 
@@ -115,6 +117,10 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
           </div>
           <div class="axis"><span>{{ years[0] }}</span><span>{{ active }}</span><span>{{ years.at(-1) }}</span></div>
         </div>
+        <div class="explain">
+          <b>{{ describeYear(data,row.indicator,active) }}</b>
+          <p v-for="topic in topics" :key="topic.id">{{ topic.point?.label??'证据不足' }}</p>
+        </div>
         <details>
           <summary>判断依据</summary>
           <article v-for="topic in topics" :key="topic.id">
@@ -132,6 +138,14 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
             <p>限制：{{ topic.limits }} 下一步：{{ topic.next }}</p>
           </article>
         </details>
+        <details>
+          <summary>区间如何划分？查看阈值、口径与局限</summary>
+          <p>{{ row.basis }} · {{ row.limits }}</p>
+          <p v-for="(name,i) in row.labels" :key="name">{{ name }}：{{ interval(row.cuts,i) }}</p>
+          <p>观测原值 {{ point?.value??'—' }} {{ row.unit }} · 样本 2000—{{ years.at(-1) }} · 快照 {{ data.snapshot_id }}</p>
+        </details>
+        <StateSource :key="`${row.indicator}:${active}`" :indicator="row.indicator" :economy="data.economy"
+          :snapshot="data.snapshot_id" :point="point"/>
       </template>
     </dialog>
   </Teleport>
@@ -151,6 +165,7 @@ button:disabled{opacity:.4;cursor:default}
 .tabs button{background:#f2f6f6;border-radius:8px 8px 0 0}
 .tabs button[aria-pressed=true]{background:#105956}
 details,article{margin-top:12px;font-size:14px}
+.explain{margin-top:14px;background:#f1f7f6;border-left:3px solid #238677;padding:12px 16px;font-size:14px}
 article{padding:12px;background:#f4f9f8;border-radius:8px}
 article button{margin:6px 6px 6px 0;font-size:12px;overflow-wrap:anywhere;max-width:100%}
 .strip{display:grid;grid-template-columns:145px 1fr 140px;align-items:center;gap:5px 10px;font-size:13px;margin-bottom:5px}

@@ -4,7 +4,7 @@ import { init, use, type ECharts } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, MarkAreaComponent, MarkLineComponent, MarkPointComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
-import { at, colors, numberText, type StateSeries } from './indicatorStates'
+import { at, colors, interval, numberText, type StateSeries } from './indicatorStates'
 
 use([LineChart,GridComponent,MarkAreaComponent,MarkLineComponent,MarkPointComponent,SVGRenderer])
 const props=defineProps<{series:StateSeries;years:number[];activeYear:number}>()
@@ -46,7 +46,7 @@ function render(){
       ...(k===0?{
         markArea:{silent:true,data:row.labels.map((name,i)=>[
           {yAxis:edges[i],itemStyle:{color:colors[i]+'38'},label:{show:!compact,position:'right',
-            formatter:`${name}\n${i?`≥ ${row.cuts[i-1]}`:`< ${row.cuts[0]}`}%`,lineHeight:15,color:'#184150'}},
+            formatter:`${name}\n${interval(row.cuts,i)}`,lineHeight:15,color:'#184150'}},
           {yAxis:edges[i+1]}])},
         markLine:{symbol:'none',silent:true,label:{show:false},lineStyle:{color:'#526b76'},data:[{xAxis:index}]},
         markPoint:{symbolSize:1,silent:true,data:value==null?[]:[{coord:[index,value]}],
@@ -74,7 +74,7 @@ onUnmounted(()=>{observer.disconnect();chart.dispose()})
   <div ref="host" role="img" :aria-label="`${series.title} 年度折线 ${activeYear} 年`"
     @mousemove="emit('preview',locate($event))" @mouseleave="emit('preview',null)" @click="emit('pin',locate($event))"/>
   <p v-if="showLegend"><span v-for="(name,i) in series.labels" :key="name" :style="{borderColor:colors[i]}">
-    {{ name }} {{ i?`≥ ${series.cuts[i-1]}`:`< ${series.cuts[0]}` }}%
+    {{ name }} {{ interval(series.cuts,i) }}
   </span></p>
 </template>
 
