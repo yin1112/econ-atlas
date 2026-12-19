@@ -42,6 +42,41 @@ async function start(page:Page, data=sample()) {
 const open=(page:Page)=>page.getByRole('button',{name:'经济评价',exact:true}).click({timeout:2500})
 const panel=(page:Page)=>page.getByRole('dialog',{name:'经济评价'})
 
+test('CPI 状态回看，键盘不改研究年，游标预览和锁定',async({page})=>{
+  await start(page)
+  await open(page)
+  const view=panel(page)
+  await expect(view).toContainText('连续 2 年')
+  await page.keyboard.press('ArrowRight')
+  await expect(view).toContainText('连续 3 年')
+  await expect(view).toContainText('-0.16 个百分点')
+  const chart=view.getByRole('img',{name:/年度折线/})
+  await expect(chart.locator('svg')).toBeVisible()
+  const box=(await chart.boundingBox())!
+  const pos=(year:number)=>({x:52+(box.width-52-102)*(year-2000)/25,y:90})
+  await chart.hover({position:pos(2008)})
+  await expect(view).toContainText('5.93%')
+  await page.mouse.move(0,0)
+  await expect(view).toContainText('0.06%')
+  await chart.click({position:pos(2009)})
+  await page.mouse.move(0,0)
+  await expect(view).toContainText('-0.73%')
+  await page.keyboard.press('ArrowRight')
+  await expect(view).toContainText('当年缺值')
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('研究年份')).toHaveValue('2024')
+})
+
+test('CPI 单点、极端与边界不误读',async({page})=>{
+  const data=sample(), row=data.series[0]
+  row.points=[{...row.points[3],value:.9999},{...row.points[4],value:490,state_code:'4'}]
+  await start(page,data)
+  await open(page)
+  await expect(panel(page)).toContainText('0.9999%')
+  await page.keyboard.press('ArrowRight')
+  await expect(panel(page)).toContainText('490.00%')
+})
+
 test('按需打开，继承中国 2024，关闭回到入口，增长专题共用',async({page})=>{
   let calls=0
   page.on('request',r=>{if(r.url().includes('indicator-states/')) calls++})
