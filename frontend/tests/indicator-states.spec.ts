@@ -252,6 +252,7 @@ test('按需打开，继承中国 2024，关闭回到入口，增长专题共用
   page.on('request',r=>{if(r.url().includes('indicator-states/')) calls++})
   await start(page)
   const entry=page.getByRole('button',{name:'经济评价',exact:true})
+  await expect(page.locator('header')).toContainText('v1.2')
   await expect(entry).toBeVisible()
   expect(calls).toBe(0)
   await open(page)

@@ -36,4 +36,4 @@ Econ Atlas 从国家基本面出发，研究货币、商品与服务、资产与
 - [指标字典](data/indicators.md)：来源、单位、统计口径。
 - [操作手册](operations.md)：同步、恢复、更新字典。
 - [总体设计](architecture/overview.md)及[架构决策](architecture/decisions/001-snapshot.md)：产品范围和技术取舍。
-- [扩展来源覆盖](data/research-sources.md) · [经济评价体系规划](superpowers/specs/2026-12-19-v1.2-design.md)：核对已有数据与下一步研究范围。
+- [扩展来源覆盖](data/research-sources.md) · [年度经济评价](domain/evaluation.md)：核对数据缺口、规则和解释边界。

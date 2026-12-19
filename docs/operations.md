@@ -1,5 +1,11 @@
 # 操作手册
 
+## v1.2 年度评价
+
+沿用年度库。重启 API 和界面后，从 `/api/v2/regions` 获取 `snapshot_id`，请求 `/api/v2/indicator-states/CHN?snapshot_id=…`。只支持当前快照，旧标识返回 409，历史时点返回 422，汇总地区返回 404。用所选点的批次和同一快照核对 `/api/v2/lineage/CPI_INFLATION/CHN/2024`。
+
+更新数据后在原页面点「重新核对」并重新打开评价。按经济体比较最近成功结果；整页重载清空对照。无旧结果时仅报告当前快照，不推测修订。分档版本与应用版本独立，详见 [ADR 013](architecture/decisions/013-indicator-states.md)。
+
 ## v1.1 扩展来源
 
 更新 `requirements.txt` 依赖，停 API，备份 `data/` 和目录配置。先完成已有年度、BIS、画像及周期同步。`python -m backend.source_sync` 逐文件同步扩展来源，贸易默认尝试 13 国 2024 年。可指定 `--source OECD`、`--source PBOC`、`--source BoJ` 或 `--source Comtrade --economy CHN --year 2024`。`--economy`、`--year` 只限定贸易；其他来源的固定报告期见[覆盖矩阵](data/research-sources.md)。

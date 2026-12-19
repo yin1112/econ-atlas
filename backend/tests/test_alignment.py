@@ -21,7 +21,8 @@ def test_v1_reuses_frozen_latest_view(db, rows, monkeypatch):
     response = client.get("/api/v2/series/GDP_CURRENT_USD/CHN", params={"snapshot_id": snapshot})
     assert response.json()["snapshot_id"] == snapshot
     schema = client.get("/openapi.json").json()
-    assert schema["info"]["version"] == "1.1.0"
+    assert schema["info"]["version"] == "1.2.0"
+    assert "/api/v2/indicator-states/{economy}" in schema["paths"]
     assert "/api/v2/sources/{economy}/{year}" in schema["paths"]
     assert "/api/v2/trade/{economy}" in schema["paths"]
 

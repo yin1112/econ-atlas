@@ -155,7 +155,7 @@ refresh()
         <path d="M3 20H37M6 10Q20 16 34 10M6 30Q20 24 34 30"/>
       </svg>
       <strong>Econ Atlas</strong><span>经济图谱</span>
-      <small>v1.0</small>
+      <small>v1.2</small>
       <button v-if="catalog && !snapshotChanged" @click="showCoverage=true;coverage?.showModal()">数据覆盖</button>
     </div>
   </header>

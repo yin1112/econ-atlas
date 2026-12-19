@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- v1.2：从国家画像与增长专题打开[年度经济评价](docs/product/navigation.md)，联动三项年度指标、两类专题、阶段记录与批次追溯。快照更新可在同一页面会话内对照。API 版本 `1.2.0`，示例分档 `annual-bands-v1`，无需迁移或新增下载。
+
 - 产品规划：[愿景](docs/product/vision.md)采用九个研究维度、经济计量与核算体系、三张全球网络和经济评价体系。[路线图](ROADMAP.md)列出 v1.2 之后的候选场景 SC-015～018，明确中美广义货币同比的证据缺口。
 
 - v1.1：国家研究新增景气、就业、月度金融、货物贸易及全球商品价格证据。接入 OECD、Eurostat、ILOSTAT、Comtrade、Pink Sheet、国别机构和德日调查；增加短观方向回测与 CLI 同季比较。见[覆盖及限制](docs/data/research-sources.md)。

@@ -27,6 +27,8 @@
 
 ## 如何使用场景
 
+SC-005 与 SC-002 可在[经济评价](../product/navigation.md)同年对照消费价格与产出价格、复算本币名义增速的价格贡献，按 BR-026、027 回看阶段和追溯来源。
+
 [入口说明](../product/navigation.md)解释各场景如何共享研究条件。SC-001～014 的入口整合见 [v1.0 验收记录](../superpowers/plans/2026-12-19-v1.0.md)，新增证据见[研究扩展来源](../data/research-sources.md)。
 
 SC-001 至 SC-008 共用 [v2 查询和计算](../operations.md)。按 [BR-019](../domain/business-rules.md#br-019) 查来源补位，核对指标定义、时期和批次后解释变化。中国报告按 BR-020 择源。
