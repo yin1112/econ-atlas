@@ -6,7 +6,7 @@ const props=defineProps<{region:string;reference:string;places:Region[];quarter:
 const options=props.places.filter(r=>r.code!==props.region)
 const initial=options.find(r=>r.code===props.reference)??options[0]
 const peers=ref<string[]>(initial?[initial.code]:[])
-const {data,error,retry}=useCycle<{rows:{economy:string;clock:Clock}[]}>(()=>peers.value.length?
+const {data,error,retry}=useCycle<{rows:{economy:string;clock:Clock;gaps:string[]}[]}>(()=>peers.value.length?
   `cycle-compare?economies=${[props.region,...peers.value].join(',')}&quarter=${props.quarter}&${props.query}`:'')
 </script>
 
@@ -21,7 +21,7 @@ const {data,error,retry}=useCycle<{rows:{economy:string;clock:Clock}[]}>(()=>pee
   <div v-if="data" class="scroll">
     <table><thead><tr><th>经济体</th><th>动能象限</th><th>增长变化</th><th>通胀变化</th></tr></thead>
       <tbody><tr v-for="r in data.rows" :key="r.economy">
-        <td>{{ places.find(p=>p.code===r.economy)?.name }}</td><td>{{ r.clock.phase }}</td>
+        <td>{{ places.find(p=>p.code===r.economy)?.name }}</td><td>{{ r.clock.phase }}<small v-if="r.gaps.length"> · {{ r.gaps.join('、') }}</small></td>
         <td>{{ fmt(r.clock.momentum,' 个百分点') }}</td><td>{{ fmt(r.clock.pressure,' 个百分点') }}</td>
       </tr></tbody>
     </table>

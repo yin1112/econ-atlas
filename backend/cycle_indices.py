@@ -13,10 +13,8 @@ def index_group(values,weights):
 
 
 def indices(series,quarter,groups):
-    if not groups:
-        return {name:dict(value=None,coverage=0,inputs={},gaps=["缺少国别模型输入"])
-                for name in ("LEI","CEI","LAG")}
-    result = {}
+    result = {name:dict(value=None,coverage=0,inputs={},gaps=["缺少国别模型输入"])
+              for name in ("LEI","CEI","LAG")}
     for name,weights in groups.items():
         scores = {}
         ranks = {}

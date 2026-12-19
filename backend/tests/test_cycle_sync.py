@@ -1,6 +1,52 @@
 import pytest
 
 
+def test_nbs_release_dates_and_quarter_not_ytd(db):
+    from backend.cycle_sync import parse_release
+    from backend.vintages import save_releases
+    from backend.main import create_app
+    from fastapi.testclient import TestClient
+    raw = """2025/07/16 09:30 2025年二季度GDP初步核算数据
+    <tr><td>绝对额（亿元）</td><td>比上年同期增长（%）</td></tr>
+    <tr><td>二季度</td><td>上半年</td><td>二季度</td><td>上半年</td></tr>
+    <tr><td>GDP</td><td>341778</td><td>660536</td><td>5.2</td><td>5.3</td></tr>""".encode()
+    rows = parse_release("NBS_CYCLE",raw,{})
+    save_releases(db,rows,raw,"https://www.stats.gov.cn/")
+    client = TestClient(create_app(db))
+    path = "/api/v2/cycle/CHN/2025-Q2?mode=as_of&as_of=2025-07-16T"
+    assert client.get(path+"01:29:59Z").json()["clock"]["growth"] is None
+    assert client.get(path+"01:30:00Z").json()["clock"]["growth"] == 5.2
+    assert client.get("/api/v2/cycle/CHN/2025-Q2").json()["clock"]["growth"] is None
+    with pytest.raises(ValueError):
+        parse_release("NBS_CYCLE",raw.replace(b"2025/07/16",b"2025/04/16"),{})
+
+
+def test_nbs_cpi_negative_and_zero():
+    from backend.cycle_sync import parse_release
+    for v in ("0.0","-0.8"):
+        raw = f"""2024/02/08 09:30 2024年1月份居民消费价格
+        <tr><td></td><td>环比涨跌幅</td><td>同比涨跌幅</td></tr>
+        <tr><td>居民消费价格</td><td>0.3</td><td>{v}</td></tr>""".encode()
+        row, = parse_release("NBS_CYCLE",raw,{})
+        assert (row["period"],row["value"])==("2024-01",float(v))
+
+
+def test_nbs_pmi_distinct_survey_columns():
+    from backend.cycle_nbs import parse_nbs
+    months = ["2023年12月"]+[f"2024年{i}月" for i in range(1,13)]
+    table = [["单位"],["PMI"],["生产","新订单","原材料库存","从业人员","供应商配送时间"]]
+    table += [[m,50,51,52,53,54,55] for m in months]
+    table += [["单位"],["","新出口订单","进口","采购量","购进价格","出厂价格","产成品库存","在手订单"]]
+    table += [[m,41,42,43,44,45,46,47] for m in months]
+    text = "2024/12/31 09:30 制造业采购经理指数"+"".join(
+        "<tr>"+"".join(f"<td>{v}</td>" for v in row)+"</tr>" for row in table)
+    rows = parse_nbs(text.encode())
+    assert {r["indicator"]:r["value"] for r in rows if r["period"]=="2024-10"}=={
+        "CN_ORDERS":52,"CN_PURCHASES":43,"CN_JOBS":54,"CN_STOCK":46}
+    with pytest.raises(ValueError):
+        parse_nbs(text.replace("采购量","在手订单").encode())
+
+
 def test_release_basis(db):
     from backend.cycle_sync import parse_release
     from backend.vintages import load_releases, save_releases

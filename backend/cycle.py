@@ -23,18 +23,26 @@ def clock(g,p):
     return dict(phase=phase,growth=g[-1],inflation=p[-1],momentum=growth,pressure=prices)
 
 
-def prepare(service,economy):
+def prepare(service,economy,*,comparison=False):
     if economy not in service.bis.areas:
         raise HTTPException(404,"请选择单个经济体")
     groups = service.groups if economy=="USA" else {}
     inputs = {}
     archived = economy=="USA" and service.snapshot.mode=="as_of"
+    nbs = economy=="CHN" and service.snapshot.mode=="as_of"
+    canada = economy=="CAN" and not comparison
     for (ind,area,t),row in service.index.items():
         if ind.startswith("ARCH_")!=archived:
+            continue
+        if (ind=="GDP_REAL_SA_Q" and not canada) or (ind=="GDP_REAL_Q" and canada):
+            continue
+        if (ind in ("CN_GDP_YOY","CN_CPI_YOY") and not nbs) or (nbs and ind in ("GDP_REAL_Q","CPI_YOY_M")):
             continue
         if area==economy and (ind in service.release_areas or ind in ("POLICY_RATE","PRIVATE_NFC_CREDIT_GDP","HOUSE_INDEX")):
             inputs.setdefault(ind,{})[t] = row
     series = {}
+    if economy=="CHN" and "CN_ORDERS" in inputs:
+        groups = service.china_groups
     for ind,points in inputs.items():
         rows = list(points.values())
         if archived:
@@ -46,9 +54,12 @@ def prepare(service,economy):
             rule = "end" if ind in ("POLICY_RATE","M2SL","INVCMRMTSPL") else "sum" if ind=="CMRMTSPL" else "mean"
             rows = quarterly(rows,rule)
         values = {r["period"]:r["value"] for r in rows}
-        if ind in ("GDP_REAL_Q","AMTMNO","HOUST","INDPRO","PCECC96","CPILFESL","M2SL","RRSFS","USSTHPI","HOUSE_INDEX","CMRMTSPL","INVCMRMTSPL"):
+        if ind in ("GDP_REAL_Q","GDP_REAL_SA_Q","FINAL_CONSUMPTION_Q","FINAL_CONSUMPTION_SA_Q",
+                   "AMTMNO","HOUST","INDPRO","PCECC96","CPILFESL","M2SL","RRSFS",
+                   "USSTHPI","HOUSE_INDEX","CMRMTSPL","INVCMRMTSPL"):
             values = {q:evaluate("YOY",[values.get(shift(q,-4)),v]) for q,v in values.items()}
-        target = {"GDP_REAL_Q":"GDP_YOY_Q","CMRMTSPL":"SALES_YOY","INVCMRMTSPL":"INVENTORY_YOY"}.get(ind,ind)
+        target = {"GDP_REAL_Q":"GDP_YOY_Q","GDP_REAL_SA_Q":"GDP_YOY_Q","CN_GDP_YOY":"GDP_YOY_Q",
+                  "CN_CPI_YOY":"CPI_YOY_M","CMRMTSPL":"SALES_YOY","INVCMRMTSPL":"INVENTORY_YOY"}.get(ind,ind)
         series[target] = values
     return series,inputs,groups
 
@@ -74,7 +85,7 @@ def cycle(service,economy,quarter,snapshot):
     for label in ("就业","需求","房地产"):
         dim = result["dimensions"][label]
         if dim and dim["delta"] and momentum:
-            direction = -1 if dim["indicator"]=="UNRATE" else 1
+            direction = -1 if dim["indicator"] in ("UNRATE","UNEMPLOYMENT_Q") else 1
             (support if direction*dim["delta"]*momentum>0 else conflicts).append(label)
     evidence = []
     for ind,rows in prepared[1].items():
@@ -83,7 +94,13 @@ def cycle(service,economy,quarter,snapshot):
             credit = ind in ("GDP","BOGZ1FA144104005Q","BOGZ1FA154104005Q") and shift(quarter,-7)<=q<=quarter
             if (credit or q in (quarter,shift(quarter,-1),shift(quarter,-4),shift(quarter,-5))) and row["value"] is not None:
                 evidence.append({key:row.get(key) for key in ("indicator","title","period","unit","value","source","batch","url","published_at")})
-    basis = "ALFRED · 季调实际 GDP、未季调 CPI（历史采样）" if economy=="USA" and snapshot.as_of else "IMF · 未季调实际 GDP、月度 CPI 同比"
+    basis = "IMF · 未季调实际 GDP、月度 CPI 同比"
+    if economy=="CAN":
+        basis = "IMF · 季调实际 GDP、月度 CPI 同比（仅单国分析）"
+    elif snapshot.as_of and economy=="USA":
+        basis = "ALFRED · 季调实际 GDP、未季调 CPI（历史采样）"
+    elif snapshot.as_of and economy=="CHN":
+        basis = "国家统计局 · 当季实际 GDP 同比初步核算、全国月度 CPI 同比"
     return dict(result,**asdict(snapshot),economy=economy,basis=basis,model_version="0.9",support=support,
                 conflicts=conflicts,evidence=evidence,reliability="核心不足" if result["gaps"] else "仅核心")
 
@@ -95,7 +112,9 @@ def compare(service,economies,quarter):
         raise HTTPException(422,"美国历史采样与其他国家季调口径不同，不可并列比较")
     rows = []
     for economy in economies:
-        result = study(prepare(service,economy),quarter,service.snapshot.as_of or date.today())
+        result = study(prepare(service,economy,comparison=True),quarter,service.snapshot.as_of or date.today())
+        if economy=="CAN":
+            result["gaps"].append("加拿大仅有季调实际 GDP，不参与未季调比较")
         rows.append(dict(economy=economy,quarter=quarter,clock=result["clock"],gaps=result["gaps"],
                          **asdict(service.snapshot)))
     return dict(rows=rows,**asdict(service.snapshot))

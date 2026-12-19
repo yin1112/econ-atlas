@@ -23,8 +23,8 @@ def dimensions(series,quarter):
     for label,keys in {
         "增长":["GDP_YOY_Q","INDPRO"],"通胀":["CPI_YOY_M","CPILFESL"],
         "货币":["M2SL","POLICY_RATE"],"信用":["PRIVATE_NFC_CREDIT_GDP"],
-        "库存":["INVENTORY_YOY","ISRATIO"],"就业":["UNRATE"],"房地产":["HOUST","HOUSE_INDEX","USSTHPI"],
-        "需求":["PCECC96","RRSFS","AMTMNO"],
+        "库存":["INVENTORY_YOY","ISRATIO","CN_STOCK"],"就业":["UNRATE","UNEMPLOYMENT_Q","CN_JOBS"],"房地产":["HOUST","HOUSE_INDEX","USSTHPI"],
+        "需求":["PCECC96","FINAL_CONSUMPTION_Q","FINAL_CONSUMPTION_SA_Q","CN_ORDERS","RRSFS","AMTMNO"],
     }.items():
         for key in keys:
             values = series.get(key,{})

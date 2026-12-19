@@ -33,7 +33,9 @@ v0.7 只提供统一数据服务。首次从早期版本升级，先停 API，�
 
 ## 经济周期与历史时点
 
-停 API，备份 `data/atlas.duckdb`、`data/bis.duckdb`、`data/cycle.duckdb`、`data/raw/` 和 `catalog/atlas.yml`。运行 `python -m backend.cycle_sync`（当前月季数据及两份 BEA 公报）、`python -m backend.cycle_sync --archives`（美国历史采样）。独立文件分事务入库，失败时命令报告 URL，已通过的文件保留；重试后运行 `python -m backend.store --verify`，重启 API，刷新页面。恢复时停服务还原整套备份。
+停 API，备份 `data/atlas.duckdb`、`data/bis.duckdb`、`data/cycle.duckdb`、`data/raw/` 和 `catalog/atlas.yml`。运行 `python -m backend.cycle_sync`（当前月季数据及两份 BEA 公报）、`python -m backend.cycle_sync --archives`（中国公报和美国历史采样）。独立文件分事务入库，失败时命令报告 URL，已通过的文件保留；重试后运行 `python -m backend.store --verify`，重启 API，刷新页面。恢复时停服务还原整套备份。
+
+按国执行 `python -m backend.cycle_sync --archives --economy CHN` 或 `USA`。中国早期公报由 Chromium 打开，归档原始 HTTP 响应；运行前执行 `npm --prefix frontend ci`、`npm --prefix frontend exec -- playwright install chromium`。中国公报按目录 `cycle.nbs_documents` 的已核验清单同步，补新期需增加文号。历史模式下选中国 2025-Q2，UTC 2025-07-16 01:30 可见当季初步核算值，前一分钟不可见。
 
 在[周期接口](http://127.0.0.1:8000/api/v2/cycle/CHN/2025-Q4)查看证据，按返回的 `snapshot_id` 查询[历史](http://127.0.0.1:8000/api/v2/cycle-history/USA?start=2023-Q4&end=2025-Q2)与[同季比较](http://127.0.0.1:8000/api/v2/cycle-compare?economies=CHN,USA&quarter=2025-Q2)。跨服务重启若批次或策略变化，旧标识返回 409，需重查。时点参数使用 URL 查询串，包括 POST 计算。`mode=as_of&as_of=2025-05-16T06:00:00Z` 要求有时区；不可用时返回空值和原因，不能从同步时间推断发布时间。
 

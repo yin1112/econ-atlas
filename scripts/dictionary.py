@@ -31,7 +31,7 @@ def render(catalog: Catalog) -> str:
     for key,m in catalog.cycle["archives"].items():
         lines.extend([f"## {m['title']}（历史版本）","",
                       f"`ARCH_{key}` · [ALFRED](https://alfred.stlouisfed.org/series?seid={key}) · {m['frequency']} · {m['unit']} · {m['adjustment']}。",""])
-    for family,agency in [("core","IMF"),("usa","FRED · 美国")]:
+    for family,agency in [("core","IMF"),("nbs","中国国家统计局"),("usa","FRED · 美国")]:
         for key,m in catalog.cycle[family].items():
             lines.extend([f"## {m['title']}（周期）","",
                           f"`{key}` · {agency} · {m['frequency']} · {m['unit']} · {m.get('adjustment','SA')}。见[发布档案](cycle-sources.md)。",""])

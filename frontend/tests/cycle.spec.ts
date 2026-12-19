@@ -9,7 +9,8 @@ test('国家画像切换与缺口',async ({page})=>{
     const path=new URL(r.request().url()).pathname
     if(path.endsWith('regions')) return r.fulfill({json:{regions,indicators}})
     if(path.includes('/cycle-history/')) return r.fulfill({json:{rows:[{quarter:'2023-Q1',phase:'双降'}],turns:[],backtest:{n:0}}})
-    if(path.includes('/cycle/')) return r.fulfill({json:{quarter:path.split('/').at(-1),clock:{phase:path.includes('CHN')?'暂无法判断':'复苏'},indices:{},dimensions:{},gaps:[],evidence:[],conflicts:[]}})
+    if(path.includes('/cycle-compare')) return r.fulfill({json:{rows:[{economy:'JPN',clock:{phase:'暂无法判断'},gaps:['缺少同期 CPI']}]}})
+    if(path.includes('/cycle/')) return r.fulfill({json:{quarter:path.split('/').at(-1),clock:{phase:path.includes('CHN')?'暂无法判断':'复苏'},indices:{},dimensions:path.includes('CHN')?{'就业':{indicator:'CN_JOBS',value:48,delta:0}}:{},gaps:[],evidence:[],conflicts:[]}})
     if(path.includes('/series/')) return r.fulfill({json:{...indicators[0],region:regions[0],points:[]}})
     return r.fulfill({status:503})
   })
@@ -17,6 +18,10 @@ test('国家画像切换与缺口',async ({page})=>{
   await page.getByRole('button',{name:'经济体画像'}).click()
   const panel=page.getByRole('region',{name:'经济周期分析'})
   await expect(panel).toContainText('暂无法判断')
+  await panel.getByText('展开周期分析').click()
+  await expect(panel).toContainText('制造业 PMI 从业人员')
+  await expect(panel.locator('table')).toContainText('缺少同期 CPI')
+  await panel.getByText('收起分析').click()
   let finish!:()=>void
   const delayed=new Promise<void>(resolve=>{finish=resolve})
   await page.route('**/api/v2/cycle/CHN/2024-Q2*',async r=>{

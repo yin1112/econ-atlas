@@ -35,24 +35,22 @@ def history(service,economy,start,end):
     # Rebuild at each dated publication. A hash-only download is never an event.
     events = set()
     for row in service.releases:
-        if row["economy"]==economy and row["indicator"] in ("GDP_REAL_Q","CPI_YOY_M","ARCH_GDPC1"):
+        if row["economy"]==economy and row["indicator"] in ("GDP_REAL_Q","CPI_YOY_M","ARCH_GDPC1","CN_GDP_YOY","CN_CPI_YOY"):
             stamp = publication(row.get("published_at"),row.get("timezone"))
             if stamp and (not cutoff or stamp<=cutoff):
                 events.add(stamp)
     first = {}
     for stamp in sorted(events):
-        vintage = service.at("as_of",stamp)
+        q = shift(f"{stamp.year}-Q{(stamp.month-1)//3+1}",-1)
+        if q not in quarters or q in first:
+            continue
+        vintage = service.at("as_of",stamp,economy=economy)
         inputs = prepare(vintage,economy)
-        for q in quarters:
-            if q in first:
-                continue
-            if shift(f"{stamp.year}-Q{(stamp.month-1)//3+1}",-1)!=q:
-                continue
-            obs = study(inputs,q,stamp)
-            if not obs["gaps"]:
-                first[q] = dict(quarter=q,visible_at=stamp,momentum=obs["clock"]["momentum"],
-                                lei=obs["indices"]["LEI"]["value"],snapshot_id=vintage.snapshot.snapshot_id,
-                                phase=obs["clock"]["phase"])
+        obs = study(inputs,q,stamp)
+        if not obs["gaps"]:
+            first[q] = dict(quarter=q,visible_at=stamp,momentum=obs["clock"]["momentum"],
+                            lei=obs["indices"]["LEI"]["value"],snapshot_id=vintage.snapshot.snapshot_id,
+                            phase=obs["clock"]["phase"])
     rows,samples = [],[]
     for q in quarters:
         obs = study(prepared,q,cutoff or date.today())

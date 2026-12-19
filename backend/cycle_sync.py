@@ -10,6 +10,7 @@ import re
 import httpx
 
 from .catalog import DB, load_catalog
+from .cycle_nbs import browser_document, documents, parse_nbs
 from .vintages import load_releases, save_releases
 
 IMF = "https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/"
@@ -17,6 +18,8 @@ BEA = "https://www.bea.gov/news/2025/gross-domestic-product-1st-quarter-2025-"
 
 
 def parse_release(source,content,manifest):
+    if source=="NBS_CYCLE":
+        return parse_nbs(content)
     meta = dict(manifest)
     rows = []
     sha = hashlib.sha256(content).hexdigest()
@@ -54,8 +57,11 @@ def parse_release(source,content,manifest):
         st, = data["structures"]
         ds, = data["dataSets"]
         dims = st["dimensions"]
-        expected = (["COUNTRY","INDICATOR","PRICE_TYPE","S_ADJUSTMENT","TYPE_OF_TRANSFORMATION","FREQUENCY"]
-                    if source=="QNEA" else ["COUNTRY","INDEX_TYPE","COICOP_1999","TYPE_OF_TRANSFORMATION","FREQUENCY"])
+        expected = {
+            "QNEA":["COUNTRY","INDICATOR","PRICE_TYPE","S_ADJUSTMENT","TYPE_OF_TRANSFORMATION","FREQUENCY"],
+            "LS":["COUNTRY","INDICATOR","TYPE_OF_TRANSFORMATION","FREQUENCY"],
+            "CPI":["COUNTRY","INDEX_TYPE","COICOP_1999","TYPE_OF_TRANSFORMATION","FREQUENCY"],
+        }[source]
         if [d["id"] for d in dims["series"]]!=expected or dims["observation"][0]["id"]!="TIME_PERIOD":
             raise ValueError("IMF 维度变化")
         times = dims["observation"][0]["values"]
@@ -78,7 +84,10 @@ def parse_release(source,content,manifest):
 
 def feeds(config,areas):
     for ind,m in config.cycle["core"].items():
-        yield m["code"],IMF+m["code"]+"/~/"+("*" if len(areas)>1 else areas[0])+"."+m["key"],dict(m,indicator=ind,areas=areas)
+        selected = [a for a in areas if a in m.get("countries",areas) and not (ind=="GDP_REAL_Q" and a=="CAN")]
+        if selected:
+            key = "*" if len(selected)>1 else selected[0]
+            yield m["code"],IMF+m["code"]+"/~/"+key+"."+m["key"],dict(m,indicator=ind,areas=selected)
     if "USA" not in areas:
         return
     for code,m in config.cycle["usa"].items():
@@ -111,11 +120,11 @@ def verify_releases(db):
         sample = stored[0]
         meta = {k:sample[k] for k in ("indicator","frequency","unit","code","title","key","adjustment",
                 "published_at","timezone","date_label","economy","basis") if k in sample}
-        if sample["source"] in ("CPI","QNEA"):
+        if sample["source"] in ("CPI","QNEA","LS"):
             meta["areas"] = {s["economy"] for s in stored}
         replay = parse_release(sample["source"],content,meta)
         def keys(rows):
-            return sorted((s["economy"],s["period"],s["value"]) for s in rows)
+            return sorted((s["indicator"],s["economy"],s["period"],s["value"],s.get("published_at")) for s in rows)
         if keys(replay)!=keys(stored):
             raise ValueError(f"发布原件回放不一致: {url}")
     return len(groups)
@@ -126,11 +135,19 @@ def sync(db=DB,economy=None,archives=False):
     areas = [economy] if economy else list(config.bis.areas)
     errors = []
     with httpx.Client(timeout=45,follow_redirects=True) as client:
-        dates = [f"{year}-{month:02}-15" for year in (2024,2025,2026) for month in (2,5,8,11)
+        dates = [f"{year}-{month:02}-15" for year in range(2018,date.today().year+1) for month in (2,5,8,11)
                  if date(year,month,15)<date.today()]
-        for source,url,meta in (archive_feeds(dates) if archives else feeds(config,areas)):
+        sources = list(feeds(config,areas)) if not archives else []
+        if archives and "CHN" in areas:
+            sources.extend(documents(config))
+        if archives and "USA" in areas:
+            sources.extend(archive_feeds(dates))
+        for source,url,meta in sources:
             try:
-                content = client.get(url).raise_for_status().content
+                if source=="NBS_CYCLE" and meta["indicator"].startswith("t2023"):
+                    content = browser_document(meta["indicator"])
+                else:
+                    content = client.get(url).raise_for_status().content
                 rows = parse_release(source,content,meta)
                 save_releases(db,rows,content,url)
                 print(meta["indicator"],len(rows),flush=True)
@@ -145,6 +162,6 @@ if __name__=="__main__":
     parser.add_argument("--economy",choices=list(load_catalog().bis.areas))
     parser.add_argument("--archives",action="store_true")
     args = parser.parse_args()
-    if args.archives and args.economy not in (None,"USA"):
-        parser.error("历史采样仅支持 USA")
+    if args.archives and args.economy not in (None,"USA","CHN"):
+        parser.error("历史采样仅支持 USA、CHN")
     sync(economy=args.economy,archives=args.archives)

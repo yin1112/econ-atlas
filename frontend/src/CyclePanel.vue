@@ -23,6 +23,10 @@ const labels:Record<string,string>={
   INVENTORY_YOY:'实际库存同比',ISRATIO:'库存销售比',UNRATE:'平均失业率',
   HOUSE_INDEX:'实际住宅价格同比',HOUST:'住宅开工同比',USSTHPI:'住宅价格同比',
   PCECC96:'实际消费同比',RRSFS:'实际零售同比',AMTMNO:'制造业新订单同比',
+  UNEMPLOYMENT_Q:'季度失业率',FINAL_CONSUMPTION_Q:'实际最终消费同比（含政府）',
+  FINAL_CONSUMPTION_SA_Q:'季调实际最终消费同比（含政府）',
+  CN_ORDERS:'制造业 PMI 新订单',CN_PURCHASES:'制造业 PMI 采购量',
+  CN_STOCK:'制造业 PMI 产成品库存',CN_JOBS:'制造业 PMI 从业人员',
 }
 const focus=ref('')
 watch([selected,()=>props.study.region,query],()=>focus.value='')
@@ -65,9 +69,10 @@ const detail=useCycle<CycleResult>(()=>focus.value&&data.value?`cycle/${props.st
             <small>{{ names[key] }} · {{ key }}</small><strong>{{ fmt(s.value) }}</strong>
             <small>权重覆盖 {{ fmt(100*s.coverage,'%') }}</small>
             <small v-for="(p,k) in s.inputs" :key="k">{{ labels[k]||k }} · 贡献 {{ fmt(p.contribution) }} · 历史分位 {{ fmt(p.percentile,'%') }}</small>
-            <small v-if="s.gaps.length">缺口 {{ s.gaps.join('、') }}</small>
+            <small v-if="s.gaps.length">缺口 {{ s.gaps.map(k=>labels[k]||k).join('、') }}</small>
           </div></div>
           <h3>八维证据 · 与增长动能对照</h3>
+          <small v-if="study.region==='CHN'">制造业 PMI 是扩散指数，50% 为分界线。从业人员指数不代表全国失业率，库存指数不代表实际库存水平。</small>
           <p>同向：{{ data.support?.join('、')||'暂无' }} · 反向：{{ data.conflicts?.join('、')||'暂无' }}</p>
           <div class="facts"><div v-for="(d,key) in data.dimensions" :key="key">
             <b>{{ key }}</b>
@@ -79,7 +84,7 @@ const detail=useCycle<CycleResult>(()=>focus.value&&data.value?`cycle/${props.st
           </div></div>
           <details>
             <summary>计算方法与原始证据（{{ evidence.length }}）</summary>
-            <p>实际 GDP 同比 =（本季实际值 ÷ 去年同季 − 1）× 100%；CPI 为三个月同比均值。两项均减去上季读数。模型 {{ data.model_version }} · 快照 {{ data.snapshot_id }}</p>
+            <p>{{ historical&&study.region==='CHN'?'实际 GDP 同比取国家统计局当季初步核算值':'实际 GDP 同比 =（本季实际值 ÷ 去年同季 − 1）× 100%' }}；CPI 为三个月同比均值。两项均减去上季读数。模型 {{ data.model_version }} · 快照 {{ data.snapshot_id }}</p>
             <p v-for="p in evidence" :key="p.indicator+p.period">
               {{ p.period }} · {{ p.title||p.indicator }} {{ fmt(p.value) }} {{ p.unit }}
               <a :href="p.url" target="_blank" rel="noopener">{{ p.source }}</a> ·
@@ -92,7 +97,7 @@ const detail=useCycle<CycleResult>(()=>focus.value&&data.value?`cycle/${props.st
             <p v-if="detail.error.value">{{ detail.error.value }}</p>
             <template v-if="detail.data.value">
               <b>{{ detail.data.value.clock.phase }}</b>
-              <p v-for="p in detail.data.value.evidence.filter(p=>['GDP_REAL_Q','CPI_YOY_M','ARCH_GDPC1','ARCH_CPIAUCNS'].includes(p.indicator))" :key="p.indicator+p.period">
+              <p v-for="p in detail.data.value.evidence.filter(p=>['GDP_REAL_Q','GDP_REAL_SA_Q','CPI_YOY_M','CN_GDP_YOY','CN_CPI_YOY','ARCH_GDPC1','ARCH_CPIAUCNS'].includes(p.indicator))" :key="p.indicator+p.period">
                 {{ p.title }} · {{ p.period }} · {{ fmt(p.value) }} {{ p.unit }} <a :href="p.url" target="_blank" rel="noopener">{{ p.source }}</a>
               </p>
             </template>

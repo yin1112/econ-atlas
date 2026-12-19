@@ -8,7 +8,7 @@ v0.7 统一查询 WDI 年度指标和国际清算银行 BIS 季末信贷占比�
 
 打开「经济体画像 → 经济周期分析」，选择季度并展开。中国 2025-Q4 可核对动能象限与证据，美国 2025-Q2 可查八维、指数和历史采样回测。逐项最新不生成联合判断。数据缺口及采样限制见[来源说明](docs/data/cycle-sources.md)。
 
-已有 v0.8 数据时停 API，备份 `data/` 中三份数据库及 `raw/`（首次接入时没有 `cycle.duckdb`）。运行下方两条 `cycle_sync` 命令，校验后重启 API。按国重试可用 `python -m backend.cycle_sync --economy CHN`。历史档案采样仅覆盖美国。
+已有数据时停 API，备份 `data/` 中三份数据库及 `raw/`（首次接入时没有 `cycle.duckdb`）。运行下方两条 `cycle_sync` 命令，校验后重启 API。按国重试可用 `python -m backend.cycle_sync --economy CHN`。中美历史档案可单独加 `--archives` 同步。中国早期公报需要前端 Playwright 和 Chromium，先执行 `npm --prefix frontend ci` 和 `npm --prefix frontend exec -- playwright install chromium`。
 
 ## v0.8 国家经济画像
 
@@ -25,6 +25,7 @@ conda create -n econ-atlas --override-channels -c conda-forge python=3.12 pip -y
 conda activate econ-atlas
 python -m pip install -r requirements.txt
 npm --prefix frontend ci
+npm --prefix frontend exec -- playwright install chromium
 python -m backend.sync
 python -m backend.bis
 python -m backend.country

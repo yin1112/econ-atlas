@@ -346,6 +346,46 @@ IMF MFS_IR 年度货币市场利率，不是政策利率或贷款利率。
 
 `CPI_YOY_M` · IMF · M · % · NSA。见[发布档案](cycle-sources.md)。
 
+## 季调季度实际 GDP（周期）
+
+`GDP_REAL_SA_Q` · IMF · Q · 不变价本币 · SA。见[发布档案](cycle-sources.md)。
+
+## 季调实际最终消费支出（含政府）（周期）
+
+`FINAL_CONSUMPTION_SA_Q` · IMF · Q · 不变价本币 · SA。见[发布档案](cycle-sources.md)。
+
+## 实际最终消费支出（含政府）（周期）
+
+`FINAL_CONSUMPTION_Q` · IMF · Q · 不变价本币 · NSA。见[发布档案](cycle-sources.md)。
+
+## 季度失业率（周期）
+
+`UNEMPLOYMENT_Q` · IMF · Q · % · 各国口径。见[发布档案](cycle-sources.md)。
+
+## 中国季度实际 GDP 同比初步核算（周期）
+
+`CN_GDP_YOY` · 中国国家统计局 · Q · % · NSA。见[发布档案](cycle-sources.md)。
+
+## 中国全国居民消费价格同比（周期）
+
+`CN_CPI_YOY` · 中国国家统计局 · M · % · NSA。见[发布档案](cycle-sources.md)。
+
+## 制造业 PMI 新订单（周期）
+
+`CN_ORDERS` · 中国国家统计局 · M · % · SA。见[发布档案](cycle-sources.md)。
+
+## 制造业 PMI 采购量（周期）
+
+`CN_PURCHASES` · 中国国家统计局 · M · % · SA。见[发布档案](cycle-sources.md)。
+
+## 制造业 PMI 从业人员（周期）
+
+`CN_JOBS` · 中国国家统计局 · M · % · SA。见[发布档案](cycle-sources.md)。
+
+## 制造业 PMI 产成品库存（周期）
+
+`CN_STOCK` · 中国国家统计局 · M · % · SA。见[发布档案](cycle-sources.md)。
+
 ## 工商业实际库存（周期）
 
 `INVCMRMTSPL` · FRED · 美国 · M · 百万2017年链式美元 · SA。见[发布档案](cycle-sources.md)。

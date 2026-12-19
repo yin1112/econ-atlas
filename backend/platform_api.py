@@ -137,6 +137,7 @@ class StandardService:
 
         self.releases = load_releases(db)
         self.groups = config.cycle["groups"]
+        self.china_groups = config.cycle["china_groups"]
         self.release_areas = defaultdict(set)
         for row in self.releases:
             ind = row["indicator"]
@@ -146,13 +147,16 @@ class StandardService:
         self.policy = dict(model="0.9",catalog=str(config))
         self.orders = {k:v.overrides for k,v in self.finance.policies.items()}
 
-    def at(self,mode="latest",as_of=None,snapshot_id=None):
+    def at(self,mode="latest",as_of=None,snapshot_id=None,*,economy=None):
         view = copy(self)
         view.snapshot = freeze(mode,as_of,self.batches,self.policy)
         if snapshot_id and snapshot_id != view.snapshot.snapshot_id:
             raise HTTPException(409,"快照不可用，请重新选择")
         view.index = {} if as_of else self.index.copy()
-        view.index.update(released_index(self.releases,view.snapshot,self.orders))
+        releases = self.releases
+        if economy and as_of:
+            releases = [r for r in releases if r["economy"]==economy and r.get("published_at")]
+        view.index.update(released_index(releases,view.snapshot,self.orders))
         return view
 
     def metadata(self, indicator, economy, frequency=None):

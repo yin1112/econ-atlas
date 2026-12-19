@@ -26,7 +26,8 @@ const {data,error,retry}=useCycle<History>(()=>`cycle-history/${props.region}?st
     <details><summary>历史采样与当前结果对照</summary>
       <p v-for="t in data.sampled_turns" :key="t.quarter">{{ t.quarter }} {{ t.direction }} ·
         {{ t.confirmed_at ? `采样确认时间 ${t.confirmed_at}` : '采样未确认' }}</p>
-      <p>美国历史采样使用 ALFRED 季调 GDP，最新重算使用 IMF 未季调 GDP；差异可能也来自统计口径。</p>
+      <p v-if="region==='USA'">美国历史采样使用 ALFRED 季调 GDP，最新重算使用 IMF 未季调 GDP；差异可能也来自统计口径。</p>
+      <p v-if="region==='CHN'">中国历史时点使用国家统计局 GDP 初步核算与 CPI 公报。与 IMF 重算结果的差异可能来自修订和公布精度。</p>
       <p v-for="r in data.rows" :key="r.quarter">{{ r.quarter }} · {{ r.sampled_at ? `${r.sampled_at} ${r.first_phase}` : '无完整发布版本' }} {{ r.revised?'· 象限不同':'' }}</p>
     </details>
     <h3>历史时点回测</h3>
