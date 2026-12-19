@@ -42,6 +42,45 @@ async function start(page:Page, data=sample()) {
 const open=(page:Page)=>page.getByRole('button',{name:'经济评价',exact:true}).click({timeout:2500})
 const panel=(page:Page)=>page.getByRole('dialog',{name:'经济评价'})
 
+function comparison(){
+  const data=sample(), cpi=data.series[0]
+  data.series.push({...cpi,indicator:'GDP_DEFLATOR_INFLATION',title:'GDP 平减指数涨幅',
+    points:[2022,2023,2024,2025].map(year=>({...cpi.points[4],year,period:String(year),value:-.92,state_code:'0',since:2022,years_in_state:year-2021}))},
+    {...cpi,indicator:'GDP_REAL_GROWTH',title:'实际 GDP 增速',points:[{...cpi.points[3],value:5}]})
+  return data
+}
+
+test('色带按年份对齐，缺值不借年，切换保留锁年',async({page})=>{
+  await start(page,comparison())
+  await open(page)
+  const view=panel(page)
+  await view.getByRole('button',{name:/实际 GDP 增速 2025 当年缺值/}).click()
+  await expect(view.getByRole('heading',{name:/实际 GDP 增速/})).toBeVisible()
+  await expect(view.locator('.reading')).toContainText('当年缺值')
+  await view.getByRole('button',{name:/GDP 平减指数涨幅 2022/}).click()
+  await expect(view.locator('.reading')).toContainText('-0.92%')
+  await view.getByRole('button',{name:'CPI 通胀率',exact:true}).click()
+  await expect(view.locator('.reading')).toContainText('当年缺值')
+})
+
+test('缩放保留持续时间和研究年，窗口只裁显示',async({page})=>{
+  const data=sample(),row=data.series[0]
+  row.points=Array.from({length:13},(_,i)=>({...row.points[3],year:2012+i,period:String(2012+i),since:2012,years_in_state:i+1}))
+  await start(page,data)
+  await open(page)
+  const view=panel(page)
+  await view.getByText('近 10 年').click()
+  await expect(view).toContainText('连续 13 年')
+  await expect(view.getByRole('button',{name:/CPI 通胀率 2012/})).toHaveCount(0)
+  await view.getByText('全部 25 年').click()
+  await view.getByRole('button',{name:/CPI 通胀率 2012/}).click()
+  await expect(view).toContainText('连续 1 年')
+  await view.getByText('近 10 年').click()
+  await expect(view.locator('.switch')).toContainText('2015 年')
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('研究年份')).toHaveValue('2024')
+})
+
 test('CPI 状态回看，键盘不改研究年，游标预览和锁定',async({page})=>{
   await start(page)
   await open(page)

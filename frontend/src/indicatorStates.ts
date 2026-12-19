@@ -15,6 +15,17 @@ export type StateResponse = {
 }
 
 export const colors=['#9681cf','#64a5df','#4ab49d','#eab344','#e6795a']
+export type WindowSize=10|15|'all'
+export function visibleYears(rows:StateSeries[],studyYear:number,window:WindowSize){
+  const end=Math.max(studyYear,...rows.flatMap(r=>r.points.filter(p=>p.value!=null).map(p=>p.year)))
+  const start=window==='all'?2000:Math.max(2000,end-window+1)
+  return Array.from({length:end-start+1},(_,i)=>start+i)
+}
+
+export function reading(row:StateSeries,year:number){
+  const value=at(row,year)?.value
+  return [value==null?'':`${numberText(value,row.cuts)}%`,label(row,year)].filter(Boolean).join(' ')
+}
 export function numberText(value:number,cuts:number[]=[]){
   const rounded=value.toFixed(2)
   return [0,...cuts].some(c=>Number(rounded)===c && value!==c) ? String(value) : rounded

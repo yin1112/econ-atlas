@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import StateChart from './StateChart.vue'
 import type { Study } from './metrics'
-import { at, label, numberText, loadStates, type StateResponse } from './indicatorStates'
+import { at, colors, label, reading, visibleYears, numberText, loadStates, type StateResponse, type WindowSize } from './indicatorStates'
 
 const props=defineProps<{study:Study;snapshotId:string}>()
 const dialog=ref<HTMLDialogElement>()
@@ -13,18 +13,24 @@ const data=shallowRef<StateResponse>()
 const selectedYear=ref(props.study.year)
 const preview=ref<number|null>(null)
 const active= computed(()=>preview.value??selectedYear.value)
-const row=computed(()=>data.value?.series[0])
+const indicator=ref('')
+const range=ref<WindowSize>('all')
+const ranges=[10,15,'all'] as const
+const row=computed(()=>data.value?.series.find(r=>r.indicator===indicator.value)??data.value?.series[0])
 const point=computed(()=>row.value && at(row.value,active.value))
-const years=computed(()=>{
-  const end=Math.max(props.study.year,...(data.value?.series.flatMap(r=>r.points.filter(p=>p.value!=null).map(p=>p.year))??[]))
-  return Array.from({length:end-1999},(_,i)=>2000+i)
-})
+const years=computed(()=>visibleYears(data.value?.series??[],props.study.year,range.value))
+function zoom(size:WindowSize){
+  range.value=size
+  pin(selectedYear.value)
+}
 function pin(year:number){
   preview.value=null
   selectedYear.value=Math.max(years.value[0],Math.min(year,years.value.at(-1)!))
 }
 
 function open(){
+  indicator.value=''
+  range.value='all'
   selectedYear.value=props.study.year
   preview.value=null
   opened.value=true
@@ -59,7 +65,16 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
       <p v-if="failed" role="alert">评价读取失败。<button @click="retry++">重试评价</button></p>
       <p v-else-if="!data" role="status">正在核对年度序列…</p>
       <template v-else-if="row">
-        <p>当前快照回看历史 · 示例分档 {{ data.rule_version }}</p>
+        <div class="meta">
+          <p>当前快照回看历史 · 示例分档 {{ data.rule_version }}</p>
+          <div><button v-for="size in ranges" :key="size" :aria-pressed="range===size" @click="zoom(size)">
+            {{ size==='all'?`全部 ${years.at(-1)!-1999} 年`:`近 ${size} 年` }}
+          </button></div>
+        </div>
+        <div class="tabs">
+          <button v-for="item in data.series" :key="item.indicator" :aria-pressed="row===item"
+            @click="indicator=item.indicator">{{ item.title }}</button>
+        </div>
         <div class="meta">
           <h2>{{ row.title }} · 年度同比</h2>
           <div class="switch">
@@ -83,6 +98,20 @@ watch([opened,()=>props.study.region,()=>props.snapshotId,retry],async ([active,
           <p>移动预览 · 点击锁年 · ← → 逐年回看</p>
           <button @click="pin(years.at(-1)!)">回到末年 {{ years.at(-1) }} ↗</button>
         </div>
+        <div class="meta compare"><h2>同年对照</h2><p>每格一年 · 颜色只表示本行区间，不代表优劣</p></div>
+        <div class="timeline" @mouseleave="preview=null">
+          <div class="strip" v-for="item in data.series" :key="item.indicator">
+            <span>{{ item.title }}</span>
+            <div class="cells">
+              <button v-for="y in years" :key="y" :aria-label="`${item.title} ${y} ${reading(item,y)}`"
+                :style="{backgroundColor:colors[Number(at(item,y)?.state_code??-1)]??'#dce4e6'}"
+                :aria-current="active===y" @mouseenter="preview=y"
+                @click="indicator=item.indicator;pin(y)"/>
+            </div>
+            <span>{{ reading(item,active) }}</span>
+          </div>
+          <div class="axis"><span>{{ years[0] }}</span><span>{{ active }}</span><span>{{ years.at(-1) }}</span></div>
+        </div>
       </template>
     </dialog>
   </Teleport>
@@ -98,4 +127,19 @@ dialog>.meta:first-child h2{font-size:22px}
 .reading b{padding:4px 10px;background:#e2f0fb;border-radius:5px;color:#20577e}
 .switch button{padding:4px 10px;font-size:18px}
 button:disabled{opacity:.4;cursor:default}
+.tabs,.compare{border-bottom:1px solid #dde7e8;margin:12px 0;display:flex;flex-wrap:wrap}
+.tabs button{background:#f2f6f6;border-radius:8px 8px 0 0}
+.tabs button[aria-pressed=true]{background:#105956}
+.strip{display:grid;grid-template-columns:145px 1fr 140px;align-items:center;gap:5px 10px;font-size:13px;margin-bottom:5px}
+.cells,.axis{display:flex;gap:2px}
+.cells button{height:25px;padding:0;min-width:0;flex:1;border-radius:3px}
+.cells button[aria-current=true]{outline:2px solid #12394b;box-shadow:inset 0 0 0 1px white}
+.cells+span{text-align:right}
+.axis{margin:0 150px 0 155px;justify-content:space-between;color:#526b76;font-size:11px}
+@media(max-width:750px){
+  .strip{grid-template-columns:1fr 1fr}
+  .axis{margin:0}
+  .cells{grid-column:1/-1;grid-row:2;height:30px}
+  .tabs button,button{font-size:12px;padding:8px}
+}
 </style>
