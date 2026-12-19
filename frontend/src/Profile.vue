@@ -8,6 +8,7 @@ import FinancePanel from './FinancePanel.vue'
 import Trend from './Trend.vue'
 import ProfileBoard from './ProfileBoard.vue'
 import CyclePanel from './CyclePanel.vue'
+import StudyControls from './StudyControls.vue'
 
 const props = defineProps<{ catalog: Catalog; study: Study; mode:'profile'|'labour'|'finance' }>()
 const emit = defineEmits<{ open: [mode:'research'|'labour'|'finance'|'overview', indicator?:string] }>()
@@ -16,7 +17,7 @@ const profile = props.mode === 'profile'
 const finance = props.mode === 'finance'
 const { region, year, base, reference } = toRefs(props.study)
 const economies = props.catalog.regions.filter(r => r.parent && r.parent !== 'WLD')
-const references = props.catalog.regions.filter(r => !r.parent || r.parent === 'WLD')
+const showAnnual = ref(false)
 const place = computed(() => economies.find(r => r.code === region.value))
 const benchmark = computed(() => props.catalog.regions.find(r => r.code === reference.value)?.name)
 const gdp = 'GDP_CURRENT_USD', ppp = 'GDP_PC_PPP'
@@ -40,10 +41,7 @@ const groups = finance ? [...financialGroups, {title:'实体经济对照',ids:[g
 const core = groups.flatMap(g => g.ids)
 const inputs = profile ? [...core,real,perHead,...(hasFinance ? financialIds : [])] : core
 const supported = inputs.every(id => props.catalog.indicators.some(i => i.indicator === id))
-const policy = computed({
-  get:()=>profile ? props.study.policy ?? 'fixed' : 'fixed',
-  set:(v:string)=>{ props.study.policy=v },
-})
+const policy = computed(()=>profile ? props.study.policy ?? 'fixed' : 'fixed')
 const retry = ref(0)
 const { stats, calculationFailed } = useAnalysis(props.study,props.catalog,retry,supported)
 const failed = ref(false)
@@ -66,12 +64,9 @@ const validFinance = computed(()=>financialIds.filter(id=>{
 }))
 const missingFinance = computed(()=>financialIds.filter(id=>!validFinance.value.includes(id)))
 function shownYear(id:string) {
+  if(policy.value==='common') return common.value
   return policy.value === 'latest' ? years.value.find(y => at(id,y) != null) : year.value
 }
-const missingCommon = computed(() => policy.value === 'common' && common.value == null)
-watch([policy,common], () => {
-  if (policy.value === 'common' && common.value != null) year.value = common.value
-})
 const bases = computed(() => years.value.filter(y => y < year.value))
 watch([year,years], () => {
   if (years.value.length && !bases.value.includes(base.value)) base.value = bases.value.at(-1) ?? year.value
@@ -85,10 +80,9 @@ watch([region,reference,retry], async (_,__,cleanup) => {
   const pairs: [string,string][] = inputs.map(id => [id,region.value])
   if (profile) pairs.push([gdp,'WLD'],[ppp,reference.value])
   try {
-    const result = await fetchSeries(pairs,AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)]),props.catalog.synced_at)
+    const result = await fetchSeries(pairs,AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)]),props.catalog.snapshot_id)
     if (ctrl.signal.aborted) return
     rows.value = result
-    if (years.value.length && !years.value.includes(year.value)) year.value = years.value[0]
   } catch {
     if (!ctrl.signal.aborted) failed.value = true
   }
@@ -125,37 +119,26 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
 <template>
   <section v-if="!supported || !place">当前快照缺少{{ finance ? '金融' : '画像或就业' }}指标，请备份并重新同步后刷新页面。</section>
   <div v-else class="research">
-    <section class="picker controls">
-      <label>研究对象 <select v-model="region">
-        <option v-for="r in economies" :key="r.code" :value="r.code">{{ r.name }} · {{ r.code }}</option>
-      </select></label>
-      <label v-if="profile">年份策略 <select v-model="policy">
-        <option value="fixed">指定年份</option><option value="common">最新共同年份</option><option value="latest">各指标最新值</option>
-      </select></label>
-      <template v-if="years.length">
-        <label>研究年份 <select v-model="year" :disabled="policy === 'common'">
-          <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-        </select></label>
-        <label>趋势基期 <select v-model="base" :disabled="!bases.length">
-          <option v-for="y in bases.length ? bases : [year]" :key="y" :value="y">{{ y }}</option>
-        </select></label>
-      </template>
-      <label v-if="profile">参照对象 <select v-model="reference">
-        <option v-for="r in references" :key="r.code" :value="r.code">{{ r.name }}</option>
-        <option v-for="r in economies" :key="r.code" :value="r.code">{{ r.name }}</option>
-      </select></label>
-    </section>
-    <ProfileBoard v-if="profile" :study="study" :policy="policy" :stamp="catalog.synced_at" />
+    <StudyControls :catalog="catalog" :study="study" :years="years" :profile="profile"
+      @select-economy="region=$event" @select-year="year=$event"/>
+    <ProfileBoard v-if="profile" :study="study" :policy="policy" :snapshot-id="catalog.snapshot_id" />
+    <div v-if="profile" class="controls picker">
+      <button @click="emit('open','research')">经济增长、价格与汇率</button>
+      <button @click="emit('open','labour')">经济增长与就业</button>
+      <button v-if="hasFinance" @click="emit('open','finance')">货币、利率与信贷</button>
+    </div>
     <CyclePanel v-if="profile" :study="study" :policy="policy" :places="economies" :snapshot="catalog.snapshot_id" />
-    <FinancePanel v-if="finance" :region="region" :year="year" :base="base" />
+    <FinancePanel v-if="finance" :region="region" :year="year" :base="base" :snapshot-id="catalog.snapshot_id" />
+    <button v-if="profile" :aria-expanded="showAnnual" @click="showAnnual=!showAnnual">年度指标与国际比较</button>
     <section v-if="failed || calculationFailed" role="alert">读取失败或快照已变化，请重试或刷新页面。<button @click="retry++">重试</button></section>
     <section v-else-if="!rows" role="status">正在读取年度数据…</section>
     <section v-else-if="!years.length">尚无数据，请运行 <code>python -m backend.sync</code> 后重启。</section>
-    <section v-else-if="missingCommon">核心公布指标没有共同年份，请切换年份策略。</section>
-    <template v-else>
+    <template v-else-if="!profile || showAnnual">
       <SourceNotes :rows="rows" />
       <aside v-if="policy === 'latest'">公布值各自标年，不能视作同期数据。计算、趋势和专题仍以研究年份 {{ year }} 年为准。</aside>
-      <aside v-if="policy === 'common'">共同年按下方 {{ core.length }} 项核心公布值确定，不含派生值及参照对象。</aside>
+      <aside v-if="policy === 'common'">{{ core.length }} 项核心公布值共同年：{{ common ?? '无共同年份' }}。计算与专题仍按 {{ year }} 年。
+        <button v-if="common && common!==year" @click="year=common">切换研究年到 {{ common }} 年</button>
+      </aside>
       <aside v-if="mixed">各序列的上游更新日期不同，请核对来源。</aside>
       <section v-if="finance">
         <small>{{ place.name }} · {{ year }} 年 / 对比 {{ year-1 }} 年</small>
@@ -174,11 +157,11 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
         <p>同口径下，就业人口比率 ≈ 劳动参与率 × (1 − 失业率)，各率用小数代入。比率不能直接说明就业人数、工时或收入变化，同期变动不能证明因果。</p>
       </section>
       <section v-for="group in groups" :key="group.title" class="plot">
-        <h2>{{ group.title }} <small>{{ place.name }} · {{ policy === 'latest' ? '各项最新' : year }}</small></h2>
+        <h2>{{ group.title }} <small>{{ place.name }} · {{ policy === 'latest' ? '各项最新' : policy==='common'?common??'无共同年份':year }}</small></h2>
         <p v-if="group.ids === rates">ILO 模型估计 · 与各国调查口径可能不同</p>
         <div class="facts">
           <MetricCard v-for="id in group.ids" :key="id" :series="local.get(id)!" :year="shownYear(id)"
-            :value="at(id,shownYear(id))" @history="emit('open','overview',id)" />
+            :value="shownYear(id)==null ? null : at(id,shownYear(id))" @history="emit('open','overview',id)" />
           <template v-if="profile && group.ids[0] === growth">
             <div><p>近五年实际产出复合年均增长率</p><strong>{{ pct(stats.five ?? null) }}</strong>
               <small>计算值 · {{ year-5 }}—{{ year }} 年</small></div>
@@ -197,7 +180,7 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
       </section>
       <section v-if="profile && hasFinance">
         <h2>货币与金融 <small>{{ place.name }}</small></h2>
-        <FinancePanel :region="region" :year="year" summary :latest="policy === 'latest'" />
+        <FinancePanel :region="region" :year="year" summary :latest="policy === 'latest'" :snapshot-id="catalog.snapshot_id" />
         <div class="meta"><b>年度指标 · WDI 优先</b><small>金融共同年：{{ financeYear ? `${financeYear} 年` : '无' }}</small></div>
         <p v-if="policy === 'common'">六项金融指标单独选年。下方证据和专题仍使用核心研究年 {{ year }} 年。</p>
         <p v-if="policy === 'common' && financeYear == null">没有六项都有值的年份，请切换至指定年份或各指标最新值查看部分数据。</p>
@@ -214,7 +197,6 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
           </div>
         </details>
         <button v-if="policy==='fixed' && missingFinance.length && financeYear && financeYear!==year" @click="year=financeYear">切换研究年到 {{ financeYear }} 年</button>
-        <button @click="emit('open','finance')">货币、利率与信贷</button>
       </section>
       <section v-if="profile">
         <h2>国际比较 <small>{{ year }} 年 · 计算值</small></h2>
@@ -223,11 +205,6 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
           <div><p>相对{{ benchmark }}人均 GDP 水平</p><strong>{{ pct(stats.relative ?? null) }}</strong><small>同年 PPP · 参照对象 = 100%</small></div>
         </div>
         <p>比重与相对水平为本经济体数值除以对应汇总值。实际产出用不变价本币 GDP，五年复合增长率为两端比值的五次方根减一；实际人均同比为不变价人均 GDP 与上年之比减一。</p>
-        <h2>相关专题研究 <small>{{ place.name }} · {{ year }} 年</small></h2>
-        <div class="controls">
-          <button @click="emit('open','labour')">经济增长与就业</button>
-          <button @click="emit('open','research')">经济增长、价格与汇率</button>
-        </div>
       </section>
       <section>
         <h2>年度证据与来源 <small>统一观测 · WDI 优先</small></h2>

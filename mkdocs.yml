@@ -75,6 +75,7 @@ nav:
       - 008 统一观测与来源补位: architecture/decisions/008-standard.md
       - 009 国别金融来源: architecture/decisions/009-country.md
       - 011 画像扩展来源: architecture/decisions/011-profile.md
+      - 012 研究条件与快照: architecture/decisions/012-study-context.md
       - 010 统一层发布版本: architecture/decisions/010-cycle-vintages.md
   - 迭代记录:
       - v0.1 实施: superpowers/plans/2026-12-18-v0.1.md
@@ -99,5 +100,9 @@ nav:
       - v0.8 八阶段实施计划: superpowers/plans/2026-12-18-v0.8.md
       - v0.9 国家经济周期专项规格: superpowers/specs/2026-12-18-v0.9-design.md
       - v0.9 十阶段实施计划: superpowers/plans/2026-12-18-v0.9.md
+      - v1.0 全面整合规格: superpowers/specs/2026-12-19-v1.0-design.md
+      - v1.0 八阶段实施计划: superpowers/plans/2026-12-19-v1.0.md
+      - v1.1 数据源扩展规格: superpowers/specs/2026-12-19-v1.1-design.md
+      - v1.1 数据源扩展计划: superpowers/plans/2026-12-19-v1.1.md
 markdown_extensions:
   - pymdownx.tasklist

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './offline'
 
 const regions = [{code:'WLD',name:'世界'}, {code:'EAS',name:'东亚',parent:'WLD'},
   {code:'CHN',name:'中国',parent:'EAS'}, {code:'USA',name:'美国',parent:'EAS'},
@@ -16,34 +16,38 @@ const sample: Record<string, [string, number, number | null]> = {
   'BANK_PRIVATE_CREDIT_GDP':['银行对私人部门信贷占 GDP 比重',130,124],
 }
 test.beforeEach(async ({page}) => {
-  await page.route('**/api/v2/cycle*/**',r=>r.fulfill({json:{clock:{phase:'暂无法判断'},indices:{},dimensions:{},gaps:[]}}))
-  await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{groups:[],covered:0,total:0}}))
+  await page.route('**/api/v2/cycle*/**',r=>r.fulfill({json:{snapshot_id:'S1',clock:{phase:'暂无法判断'},indices:{},dimensions:{},gaps:[]}}))
+  await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{snapshot_id:'S1',groups:[],covered:0,total:0}}))
   await page.route('**/api/v2/analysis/**',r=>{
     const [economy,y] = r.request().url().split('/').slice(-4)
-    return r.fulfill({json:{synced_at:'2026-01-01',world:50,five:y==='2025'?3.89:null,
+    return r.fulfill({json:{snapshot_id:'S1',synced_at:'2026-01-01',world:50,five:y==='2025'?3.89:null,
       delta:y==='2025'?{UNEMPLOYMENT:-1,PARTICIPATION:-4,EMPLOYMENT_RATIO:-3.14,
         LENDING_RATE:economy==='USA'?null:-1,REAL_RATE:-2,BROAD_MONEY_GROWTH:3,PRIVATE_CREDIT_GDP:-5}:{}}})
   })
   const indicators = Object.entries(sample).map(([indicator,[title]]) => ({
     indicator,title,unit:'%',source:`https://data.worldbank.org/indicator/${indicator}`,
   }))
-  await page.route('**/api/v2/regions', r => r.fulfill({json:{regions,indicators,synced_at:'2026-01-01'}}))
-  await page.route('**/api/v2/group/finance/**', r => r.fulfill({json:{status:'not_synced'}}))
+  await page.route('**/api/v2/regions', r => r.fulfill({json:{snapshot_id:'S1',regions,indicators,synced_at:'2026-01-01'}}))
+  await page.route('**/api/v2/group/finance/**', r => r.fulfill({json:{snapshot_id:'S1',status:'not_synced'}}))
   await page.route('**/api/v2/series/**', r => {
-    const [id,code] = r.request().url().split('/').slice(-2)
+    const [id,code] = new URL(r.request().url()).pathname.split('/').slice(-2)
     const [,prev,now] = sample[id]
     const points = [2020,2021,2022,2023,2024,2025].map(year=>({year,
       value:code==='WLD'?240:id==='LENDING_RATE' && year===2024 && code==='USA'?null:year===2025?now:prev}))
-    return r.fulfill({json:{...indicators.find(i=>i.indicator===id),region:regions.find(p=>p.code===code),
+    return r.fulfill({json:{snapshot_id:'S1',...indicators.find(i=>i.indicator===id),region:regions.find(p=>p.code===code),
       points,synced_at:'2026-01-01'}})
   })
-  await page.goto('/')
 })
+async function annual(page:import('@playwright/test').Page){
+  await page.goto('/')
+  await page.getByText('年度指标与国际比较').click()
+  await page.getByText('时间设置').click()
+}
 
 test('画像证据可独立重试，移动端保留地区年份',async ({page})=>{
   await page.setViewportSize({width:375,height:812})
   await page.route('**/api/v2/profile/**',r=>r.abort(),{times:1})
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.goto('/')
   await page.getByRole('button',{name:'重试画像'}).click({timeout:3000})
   await expect(page.getByText('核心覆盖 0 / 0')).toBeVisible()
   await expect(page.getByLabel('研究年份')).toHaveValue('2024')
@@ -55,9 +59,10 @@ test('窄屏核对财政变化与来源，刷新失败保留已验证读数', as
   const item={id:'GOV_DEBT',title:'一般政府总债务/GDP',period:'2024',unit:'%',value:48,
     before:50,change:-2,changeUnit:'个百分点',history:[],inputs:[{indicator:'GOV_DEBT',
       source:'FISCAL',economy:'CHN',period:'2024',value:48,batch:'v1'}]}
-  await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{covered:1,total:24,
+  await page.route('**/api/v2/profile/**',r=>r.fulfill({json:{snapshot_id:'S1',covered:1,total:24,
     failed_feeds:['FISCAL'],groups:[{title:'政府财政',items:[item],extra:[]}]}}))
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.goto('/')
+  await page.getByText('维度详情',{exact:true}).click()
   const board=page.locator('.board')
   await expect(board).toContainText('FISCAL 刷新失败')
   await board.getByText('政府财政',{exact:false}).first().click()
@@ -75,10 +80,11 @@ test('切换经济体后丢弃旧响应，住房与银行缺口分开显示',asy
     if(old) await pending
     const missing={id:'NPL',title:'银行不良贷款率',period:'2024',status:'missing',value:null}
     const price={id:'HOUSE_INDEX',title:'实际住宅价格同比',period:'2024-Q4',value:-5,unit:'%'}
-    await r.fulfill({json:{covered:old?24:23,total:24,groups:[{title:'金融稳定与资产',items:[missing,price],extra:[]}]}})
+    await r.fulfill({json:{snapshot_id:'S1',covered:old?24:23,total:24,groups:[{title:'金融稳定与资产',items:[missing,price],extra:[]}]}})
   })
   const start=page.waitForRequest('**/api/v2/profile/CHN/**')
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.goto('/')
+  await page.getByText('维度详情',{exact:true}).click()
   await start
   await page.getByLabel('研究对象').selectOption('USA')
   const board=page.locator('.board')
@@ -91,29 +97,29 @@ test('切换经济体后丢弃旧响应，住房与银行缺口分开显示',asy
 })
 
 test('画像标明实际补位来源和时期，计算使用服务结果',async ({page})=>{
-  await page.route('**/api/v2/series/LENDING_RATE/CHN',r=>r.fulfill({json:{
+  await page.route('**/api/v2/series/LENDING_RATE/CHN*',r=>r.fulfill({json:{snapshot_id:'S1',
     indicator:'LENDING_RATE',title:'贷款利率',unit:'%',region:regions[2],synced_at:'2026-01-01',
     points:[{year:2024,value:0,source:'SECOND',fallback:true,batch:'abc'}],
   }}))
-  await page.route('**/api/v2/analysis/**',r=>r.fulfill({json:{synced_at:'2026-01-01',world:17.75}}))
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.route('**/api/v2/analysis/**',r=>r.fulfill({json:{snapshot_id:'S1',synced_at:'2026-01-01',world:17.75}}))
+  await annual(page)
   await expect(page.getByText('占世界 GDP 比重').locator('..')).toContainText('17.75%')
   await expect(page.getByRole('button',{name:'贷款利率'}).locator('..')).toContainText('SECOND 补位')
 })
 
 test('画像金融区保留 WDI 缺口，BIS 只展示选年内最后有效期', async ({page})=>{
-  await page.route('**/api/v2/series/LENDING_RATE/CHN',r=>r.fulfill({json:{
+  await page.route('**/api/v2/series/LENDING_RATE/CHN*',r=>r.fulfill({json:{snapshot_id:'S1',
     indicator:'LENDING_RATE',title:'贷款利率',unit:'%',region:regions[2],synced_at:'2026-01-01',
     points:[{year:2024,value:4.35},{year:2025,value:null}],
   }}))
-  await page.route('**/api/v2/group/finance/CHN',r=>r.fulfill({json:{status:'available',synced_at:'2026-01-02',
+  await page.route('**/api/v2/group/finance/CHN*',r=>r.fulfill({json:{snapshot_id:'S1',status:'available',synced_at:'2026-01-02',
     annual:[{indicator:'CN_M2',title:'广义货币 M2 余额',unit:'万亿元',points:[
       {period:'2025',value:340.29,source:'PBOC',url:'https://example.org'}]}],series:[
     {title:'央行政策利率',frequency:'M',area:'CN',flow:'WS_CBPOL',
       points:[{period:'2025-08',value:2},{period:'2025-11',value:0},{period:'2026-01',value:3}]},
     {title:'私人非金融部门信贷',frequency:'Q',area:'CN',flow:'WS_TC',points:[{period:'2025-Q4',value:175}]},
   ]}}))
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await annual(page)
   await page.getByLabel('研究年份').selectOption('2025')
   const group = page.locator('section').filter({hasText:'货币与金融'})
   await expect(group).toContainText('340.29 万亿元')
@@ -135,14 +141,14 @@ test('画像金融区保留 WDI 缺口，BIS 只展示选年内最后有效期',
 })
 
 test('BIS 保留原频率、空月和零值，覆盖页沿用研究对象', async ({page})=>{
-  await page.route('**/api/v2/coverage/**',r=>r.fulfill({json:{synced_at:'2026-01-01',series:[]}}))
-  await page.route('**/api/v2/group/finance/CHN',r=>r.fulfill({json:{status:'available',synced_at:'2026-01-02',series:[
+  await page.route('**/api/v2/coverage/**',r=>r.fulfill({json:{snapshot_id:'S1',synced_at:'2026-01-01',series:[]}}))
+  await page.route('**/api/v2/group/finance/CHN*',r=>r.fulfill({json:{snapshot_id:'S1',status:'available',synced_at:'2026-01-02',series:[
     {title:'政策利率',frequency:'M',area:'CN',flow:'WS_CBPOL',count:2,first:'2024-01',last:'2024-03',
       points:[{period:'2024-01',value:-0.5},{period:'2024-03',value:0}]},
     {title:'私人非金融部门信贷',frequency:'Q',area:'CN',flow:'WS_TC',count:1,first:'2024-Q1',last:'2024-Q1',
       points:[{period:'2024-Q1',value:165.1}]},
   ]}}))
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.goto('/')
   await page.getByRole('button',{name:'货币、利率与信贷'}).click()
   const bis = page.getByRole('region',{name:'BIS 金融数据'})
   await expect(bis.locator('svg')).toHaveCount(2)
@@ -152,12 +158,13 @@ test('BIS 保留原频率、空月和零值，覆盖页沿用研究对象', asyn
   await page.getByLabel('研究年份').selectOption('2025')
   await expect(bis.getByText('2024-03',{exact:true})).toHaveCount(0)
   await page.getByRole('button',{name:'数据覆盖'}).click()
-  await expect(bis).toContainText('WS_CBPOL')
-  await expect(bis).toContainText('0 / 12')
+  const coverage=page.getByRole('dialog')
+  await expect(coverage).toContainText('WS_CBPOL')
+  await expect(coverage).toContainText('0 / 12')
 })
 
 test('金融共同年独立，专题按指定年比较相邻百分点，缺失不借值', async ({page}) => {
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await annual(page)
   await page.getByLabel('年份策略').selectOption('common')
   await expect(page.getByLabel('研究年份')).toHaveValue('2024')
   await expect(page.getByText('金融共同年：2025 年')).toBeVisible()
@@ -177,13 +184,14 @@ test('数据覆盖区分已缺年、未覆盖和不适用，失败后可重试',
   let fail = true
   await page.route('**/api/v2/coverage/**', r => {
     if (fail) return r.fulfill({status:503})
-    const [code,y] = r.request().url().split('/').slice(-2)
+    const [code,y] = new URL(r.request().url()).pathname.split('/').slice(-2)
     const series = ['missing','uncovered','not_applicable','available'].map((status,i)=>({
       status,indicator:'EX'+i,title:'指标'+i,first:i===0?2000:null,last:i===0?2021:null,count:i===0?22:0,
       dataset:'WDI',frequency:'A',source_code:'EX'+i,
     }))
-    return r.fulfill({json:{region:regions.find(p=>p.code===code),year:Number(y),synced_at:'2026-01-01',series}})
+    return r.fulfill({json:{snapshot_id:'S1',region:regions.find(p=>p.code===code),year:Number(y),synced_at:'2026-01-01',series}})
   })
+  await page.goto('/')
   await page.getByRole('button',{name:'数据覆盖'}).click()
   await expect(page.getByRole('alert')).toBeVisible()
   fail=false
@@ -193,8 +201,8 @@ test('数据覆盖区分已缺年、未覆盖和不适用，失败后可重试',
   }
 })
 
-test('画像区分缺年与零，逐项最新标年，共同年回到有数据的年份', async ({page}) => {
-  await page.getByRole('button',{name:'经济体画像'}).click()
+test('画像区分缺年与零，逐项最新标年，共同年不影响研究年', async ({page}) => {
+  await annual(page)
   await page.getByLabel('研究年份').selectOption('2025')
   const card = (name:string) => page.getByRole('button',{name}).locator('..')
   await expect(card('消费价格')).toContainText('—')
@@ -205,12 +213,14 @@ test('画像区分缺年与零，逐项最新标年，共同年回到有数据�
   await expect(card('消费价格')).toContainText('2024')
   await expect(card('生产价格')).toContainText('2025')
   await page.getByLabel('年份策略').selectOption({label:'最新共同年份'})
+  await expect(page.getByLabel('研究年份')).toHaveValue('2025')
+  await page.getByText('切换研究年到 2024 年').click()
   await expect(page.getByLabel('研究年份')).toHaveValue('2024')
   await expect(page.getByText('近五年实际产出复合年均增长率').locator('..')).toContainText('—')
 })
 
 test('画像到就业和历史保留对象与年份，变化按百分点', async ({page}) => {
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.goto('/')
   await page.getByLabel('研究对象').selectOption('USA')
   await page.getByLabel('研究年份').selectOption('2025')
   await page.getByRole('button',{name:'经济增长与就业'}).click()
@@ -219,23 +229,27 @@ test('画像到就业和历史保留对象与年份，变化按百分点', async
   await expect(page.getByText(/失业率下降.*就业人口比率下降/)).toBeVisible()
   await page.setViewportSize({width:375,height:800})
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.getByRole('button',{name:'国家研究'}).click()
+  await page.getByText('年度指标与国际比较').click()
   await page.getByRole('button',{name:'就业人口比率'}).click()
   await expect(page.getByLabel('概览指标')).toHaveValue('EMPLOYMENT_RATIO')
   await expect(page.locator('tr.common')).toContainText('2025')
 })
 
 test('目录与序列版本不同拒绝展示，恢复后重试', async ({page}) => {
-  const url = '**/api/v2/series/UNEMPLOYMENT/CHN'
-  await page.route(url,r=>r.fulfill({json:{synced_at:'2025-01-01'}}))
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  const url = '**/api/v2/series/UNEMPLOYMENT/CHN*'
+  await page.route(url,r=>r.fulfill({json:{snapshot_id:'S2',synced_at:'2025-01-01'}}))
+  await page.goto('/')
   await expect(page.getByRole('alert')).toBeVisible()
   await page.unroute(url)
-  await page.getByRole('button',{name:'重试'}).click()
+  await page.getByRole('button',{name:'重新核对'}).click()
+  await page.getByText('年度指标与国际比较').click()
   await expect(page.getByRole('button',{name:'就业人口比率'})).toBeVisible()
 })
 
 test('首次比较后直接打开专题沿用首个比较对象', async ({page}) => {
+  await page.goto('/')
+  await page.getByText('数据探索').click()
   await page.getByRole('button',{name:'经济体比较'}).click()
   await page.getByRole('button',{name:'专题研究'}).click()
   await page.getByRole('button',{name:'经济增长与就业'}).click()
@@ -243,17 +257,48 @@ test('首次比较后直接打开专题沿用首个比较对象', async ({page})
   await expect(page.getByLabel('研究年份')).toHaveValue('2024')
 })
 
-test('比较保留选择和区间，画像沿用首个比较对象', async ({page}) => {
+test('比较保留选择和区间，只有显式应用才改变研究年', async ({page}) => {
+  await page.goto('/')
+  await page.getByText('数据探索').click()
   await page.getByRole('button',{name:'经济体比较'}).click()
   await page.getByRole('checkbox',{name:/美国/}).check()
   await page.getByRole('button',{name:'移除中国'}).click()
   await page.getByLabel('起始年份').selectOption('2021')
   await page.getByLabel('结束年份').selectOption('2023')
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.getByRole('button',{name:'国家研究',exact:true}).click()
+  await expect(page.getByLabel('研究对象')).toHaveValue('CHN')
+  await expect(page.getByLabel('研究年份')).toHaveValue('2024')
+  await page.getByText('数据探索').click()
+  await page.getByText('经济体比较').click()
+  await page.getByText('应用到国家研究').click()
   await expect(page.getByLabel('研究对象')).toHaveValue('USA')
   await expect(page.getByLabel('研究年份')).toHaveValue('2023')
+  await page.getByText(/趋势设置/).click()
   await expect(page.getByLabel('趋势基期')).toHaveValue('2021')
+  await page.getByText('数据探索').click()
   await page.getByRole('button',{name:'经济体比较'}).click()
   await expect(page.getByLabel('起始年份')).toHaveValue('2021')
   await expect(page.getByRole('checkbox',{name:/美国/})).toBeChecked()
+})
+
+test('金融零值不改研究年，覆盖查询锁定快照',async({page})=>{
+  await page.route('**/api/v2/series/LENDING_RATE/CHN*',r=>r.fulfill({json:{snapshot_id:'S1',
+    region:regions[2],indicator:'LENDING_RATE',title:'贷款利率',unit:'%',points:[{year:2022,value:0}]}}))
+  await page.route('**/api/v2/coverage/**',r=>r.fulfill({json:{snapshot_id:'S2',series:[]}}))
+  await annual(page)
+  await page.getByLabel('年份策略').selectOption('common')
+  await expect(page.getByText('金融共同年：2022 年')).toBeVisible()
+  await expect(page.getByRole('button',{name:'贷款利率'}).locator('..')).toContainText('0.00')
+  await expect(page.getByLabel('研究年份')).toHaveValue('2024')
+  await page.getByRole('button',{name:'数据覆盖'}).click()
+  await expect(page.getByText('快照已变化，请重新核对')).toBeVisible()
+})
+
+test('核心无共同年份时不能用研究年冒充共同年',async({page})=>{
+  await page.route('**/series/UNEMPLOYMENT/CHN*',r=>r.fulfill({json:{snapshot_id:'S1',
+    region:regions[2],indicator:'UNEMPLOYMENT',title:'失业率',unit:'%',points:[]}}))
+  await annual(page)
+  await page.getByLabel('年份策略').selectOption('common')
+  await expect(page.getByRole('button',{name:'劳动参与率'}).locator('..').locator('strong')).toHaveText('—')
+  await expect(page.getByText('金融共同年：2025 年')).toBeVisible()
 })

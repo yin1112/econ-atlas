@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './offline'
 
 test('专题展示乘法分解、来源和缺失提示，不跨年份取基期', async ({ page }) => {
   await page.route('**/api/v2/analysis/**',r=>r.fulfill({json:r.request().url().includes('/2022/')?
-    {yoy:{GDP_CURRENT_USD:-5,GDP_CURRENT_LCU:8,FX_LCU_USD:14.2857},delta:{CPI_INFLATION:5},
-      model:-6.29,residual:1.29,converted:-5.5}:{}}))
+    {snapshot_id:'S1',yoy:{GDP_CURRENT_USD:-5,GDP_CURRENT_LCU:8,FX_LCU_USD:14.2857},delta:{CPI_INFLATION:5},
+      model:-6.29,residual:1.29,converted:-5.5}:{snapshot_id:'S1'}}))
   const sample: Record<string, number[]> = {
     'GDP_CURRENT_USD': [100, 95], 'GDP_REAL_GROWTH': [1, 2],
     'GDP_CURRENT_LCU': [700, 756], 'GDP_CONSTANT_LCU': [600, 612],
@@ -16,15 +16,16 @@ test('专题展示乘法分解、来源和缺失提示，不跨年份取基期',
     indicator, title: indicator, unit: indicator.endsWith('ZG') ? '%' : 'USD',
     source: `https://data.worldbank.org/indicator/${indicator}`,
   }))
-  await page.route('**/api/v2/regions', r => r.fulfill({json:{regions, indicators}}))
+  await page.route('**/api/v2/regions', r => r.fulfill({json:{snapshot_id:'S1',regions, indicators}}))
   await page.route('**/api/v2/series/**', r => {
-    const [id, code] = r.request().url().split('/').slice(-2)
+    const [id, code] = new URL(r.request().url()).pathname.split('/').slice(-2)
     const points = [null, ...sample[id], null].map((value, i) => ({year:2020+i, value}))
-    return r.fulfill({json:{...indicators.find(i=>i.indicator===id),region:regions.find(p=>p.code===code),
+    return r.fulfill({json:{snapshot_id:'S1',...indicators.find(i=>i.indicator===id),region:regions.find(p=>p.code===code),
       points, synced_at:'2026-12-18T12:00:00Z'}})
   })
   await page.goto('/')
   await page.getByRole('button', {name:'专题研究'}).click()
+  await page.getByRole('button',{name:'日本'}).click()
   await page.getByLabel('研究年份').selectOption('2022')
   await expect(page.getByText('重构变化率', {exact:true}).locator('..')).toContainText('-6.29%')
   await expect(page.getByText('残差', {exact:true}).locator('..')).toContainText('1.29')
@@ -39,7 +40,7 @@ test('专题展示乘法分解、来源和缺失提示，不跨年份取基期',
   await page.getByLabel('研究年份').selectOption('2020')
   await expect(page.getByText(/没有更早的趋势基期/)).toBeVisible()
   await expect(page.locator('main')).not.toContainText('1/0')
-  await page.getByRole('button',{name:'经济体画像'}).click()
+  await page.getByRole('button',{name:'国家研究'}).click()
   await expect(page.getByText(/快照缺少画像/)).toBeVisible()
   await page.getByRole('button',{name:'专题研究'}).click()
   await page.getByRole('button',{name:'货币、利率与信贷'}).click()

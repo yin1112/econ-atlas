@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from 'vue'
 import type { Catalog, Study } from './metrics'
+import { readSnapshot } from './snapshot'
 
 type Values = Record<string, number|null>
 type Analysis = {
@@ -20,12 +21,8 @@ export function useAnalysis(study:Study, catalog:Catalog, retry:Ref<number>, sup
     cleanup(()=>controller.abort())
     const {region,year,base,reference} = study
     try {
-      const response = await fetch(`/api/v2/analysis/${region}/${year}/${base}/${reference}`, {
-        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
-      })
-      if (!response.ok) throw new Error('计算失败')
-      const data:Analysis = await response.json()
-      if (data.synced_at !== catalog.synced_at) throw new Error('快照已变化')
+      const data = await readSnapshot<Analysis>(`/api/v2/analysis/${region}/${year}/${base}/${reference}`,
+        catalog.snapshot_id, AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]))
       if (!controller.signal.aborted) stats.value = data
     } catch {
       if (!controller.signal.aborted) calculationFailed.value = true

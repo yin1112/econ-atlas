@@ -14,7 +14,8 @@ type Annual = {
 }
 type Snapshot = {status:string; synced_at:string|null; sync_failed:boolean; series:BisSeries[]
   annual?:Annual[]; failed_sources?:string[]; policy?:{institution:string; order:string[]}}
-const props = defineProps<{region:string; year:number; base?:number; summary?:boolean; latest?:boolean}>()
+import { readSnapshot } from './snapshot'
+const props = defineProps<{snapshotId:string;region:string; year:number; base?:number; summary?:boolean; latest?:boolean}>()
 const data = ref<Snapshot>()
 const failed = ref(false)
 const retry = ref(0)
@@ -37,11 +38,8 @@ watch([()=>props.region,retry], async (_,__,cleanup)=>{
   data.value = undefined
   failed.value = false
   try {
-    const res = await fetch(`/api/v2/group/finance/${props.region}`, {
-      signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
-    })
-    if (!res.ok) throw new Error('BIS 查询失败')
-    const result:Snapshot = await res.json()
+    const result = await readSnapshot<Snapshot>(`/api/v2/group/finance/${props.region}`,
+      props.snapshotId,AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]))
     if (!controller.signal.aborted) data.value = result
   } catch {
     if (!controller.signal.aborted) failed.value = true
@@ -74,7 +72,7 @@ const series = computed(() => (data.value?.series ?? []).map(s=>{
         <p>{{ s.title }}</p><strong>{{ s.shown }}</strong>
         <small>{{ s.p!.period }} · <a :href="s.p!.url" target="_blank" rel="noopener">{{ publishers[s.p!.source] }}</a>{{ s.p!.fallback ? ' · 补位' : '' }}</small>
         <details><summary>统计口径与原件</summary>{{ s.note }}
-          <a :href="`/api/v2/lineage/${s.indicator}/${region}/${s.p!.period}?batch=${s.p!.batch}`" target="_blank" rel="noopener">查看来源记录</a>
+          <a :href="`/api/v2/lineage/${s.indicator}/${region}/${s.p!.period}?batch=${encodeURIComponent(s.p!.batch)}&snapshot_id=${snapshotId}`" target="_blank" rel="noopener">查看来源记录</a>
         </details>
       </div>
     </div>

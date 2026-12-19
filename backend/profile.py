@@ -22,7 +22,7 @@ DERIVED = {
     "HOUSE_INDEX": "实际住宅价格同比",
 }
 QUESTIONS = (
-    ("实力","GDP_CURRENT_USD GDP_PC_CURRENT_USD","总量和人均分别衡量体量与平均产出。"),
+    ("体量","GDP_CURRENT_USD GDP_PC_CURRENT_USD","总量和人均分别衡量体量与平均产出。"),
     ("结构","MANUFACTURING SERVICES","不据现价比重推断增长贡献。"),
     ("周期","GDP_REAL_GROWTH CPI_INFLATION","增速与通胀同向变化不证明过热。"),
     ("风险","NPL CURRENT_ACCOUNT","还需银行资本和外债期限证据。"),
@@ -110,12 +110,13 @@ def build_profile(service, economy, year, reference, window, policy):
                       for k in keys.split() if data[k][0]["frequency"] == "A"]
             group["common"] = max(set.intersection(*annual), default=None) if annual else None
             for key,series in data.items():
-                fixed[key] = reading(key,series,{},year,window,"fixed")
+                benchmark = projection(service,key,reference)[2]
+                fixed[key] = reading(key,series,benchmark,year,window,"fixed")
                 target = year
                 is_core = key in keys.split()
                 if policy == "common" and annual and series[0]["frequency"] == "A":
                     target = int(group["common"] or year)
-                item = reading(key,series,projection(service,key,reference)[2],target,window,policy)
+                item = reading(key,series,benchmark,target,window,policy)
                 if policy == "common" and annual and not group["common"] and series[0]["frequency"] == "A":
                     item.update(value=None,change=None,before=None,benchmark=None,status="no_common")
                 group["items" if is_core else "extra"].append(item)

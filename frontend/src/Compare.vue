@@ -6,14 +6,11 @@ import SourceNotes from './SourceNotes.vue'
 import { display, fetchSeries, formatValue, matches, type Catalog, type Series } from './metrics'
 
 const props = defineProps<{ catalog: Catalog; initial: string; study: Study }>()
+const emit=defineEmits<{apply:[]}>()
 const economies = props.catalog.regions.filter(r => r.parent && r.parent !== 'WLD')
 const first = economies.find(r => r.code === props.initial)
-  ?? economies.find(r => r.parent === props.initial) ?? economies[0]
 const selected = toRef(props.study, 'peers')
-if (first && selected.value[0] !== first.code) {
-  selected.value = [first.code, ...selected.value.filter(code => code !== first.code)].slice(0,5)
-}
-watch(selected, codes => { props.study.region = codes[0] ?? '' }, {deep:true, immediate:true})
+if (first && !selected.value.length) selected.value = [first.code]
 const query = ref('')
 const options = computed(() => economies.filter(r => matches(r, query.value)))
 const metricId = ref(props.study.metric ?? props.catalog.indicators.find(i => i.indicator === 'GDP_PC_PPP')?.indicator
@@ -32,6 +29,7 @@ function shareRange() {
   props.study.base = start.value
   props.study.year = end.value
   props.study.region = selected.value[0]
+  emit('apply')
 }
 
 watch([metricId, () => selected.value.join(','), retry], async (_, __, cleanup) => {
@@ -41,7 +39,7 @@ watch([metricId, () => selected.value.join(','), retry], async (_, __, cleanup) 
   failed.value = false
   try {
     const data = await fetchSeries(selected.value.map(code => [metricId.value, code]),
-      AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), props.catalog.synced_at)
+      AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), props.catalog.snapshot_id)
     if (!controller.signal.aborted) results.value = data
   } catch {
     if (!controller.signal.aborted) failed.value = true
@@ -105,14 +103,16 @@ const common = computed(() => range.value.findLast(year => lines.value.every(l =
       <div class="meta">
         <h2>{{ metric.title }} <small>{{ unit }}</small></h2>
         <div class="controls">
-          <label>起始年份 <select v-model="start" @change="shareRange">
+          <label>起始年份 <select v-model="start">
             <option v-for="y in years" :key="y" :value="y" :disabled="end != null && y > end">{{ y }}</option>
           </select></label>
-          <label>结束年份 <select v-model="end" @change="shareRange">
+          <label>结束年份 <select v-model="end">
             <option v-for="y in years" :key="y" :value="y" :disabled="start != null && y < start">{{ y }}</option>
           </select></label>
+          <button @click="shareRange">应用到国家研究</button>
         </div>
       </div>
+      <p>应用后以 {{ selected[0] }} 为研究对象，{{ end }} 年为研究年，{{ start }} 年为趋势基期。</p>
       <p>{{ metric.note }}</p>
       <p v-for="s in results.filter(s => s.status === 'uncovered')" :key="s.region.code">{{ s.region.name }}：来源未覆盖</p>
       <div class="controls legend">

@@ -2,9 +2,10 @@
 import { ref, watch } from 'vue'
 import type { Catalog, Metric, Study } from './metrics'
 import FinancePanel from './FinancePanel.vue'
+import { readSnapshot } from './snapshot'
 
 const props = defineProps<{ catalog:Catalog; study:Study; initial:string }>()
-const emit = defineEmits<{ select:[code:string] }>()
+const year = ref(props.study.year)
 const labels = {available:'有效观测', missing:'年度缺失', uncovered:'来源未覆盖',
   not_applicable:'不适用', not_synced:'尚未同步'}
 type Coverage = Metric & {
@@ -18,18 +19,14 @@ const years = Array.from({length:latest-1999},(_,i)=>latest-i)
 const retry = ref(0)
 const failed = ref(false)
 const data = ref<{ series:Coverage[]; sync_failed:boolean; synced_at:string|null }>()
-watch([region,()=>props.study.year,retry],async (_,__,cleanup)=>{
+watch([region,year,retry],async (_,__,cleanup)=>{
   const ctrl = new AbortController()
   cleanup(()=>ctrl.abort())
   failed.value = false
   data.value = undefined
   try {
-    const res = await fetch(`/api/v2/coverage/${region.value}/${props.study.year}`, {
-      signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)])
-    })
-    if (!res.ok) throw new Error('覆盖查询失败')
-    const result = await res.json()
-    if (result.synced_at !== props.catalog.synced_at) throw new Error('快照变化')
+    const result = await readSnapshot<typeof data.value>(`/api/v2/coverage/${region.value}/${year.value}`,
+      props.catalog.snapshot_id,AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)]))
     if (!ctrl.signal.aborted) data.value = result
   } catch {
     if (!ctrl.signal.aborted) failed.value = true
@@ -39,18 +36,18 @@ watch([region,()=>props.study.year,retry],async (_,__,cleanup)=>{
 
 <template>
   <section class="picker controls">
-    <label>查询地区 <select v-model="region" @change="emit('select',region)">
+    <label>查询地区 <select v-model="region">
       <option v-for="r in catalog.regions" :key="r.code" :value="r.code">{{ r.name }} · {{ r.code }}</option>
     </select></label>
-    <label>研究年份 <select v-model="study.year">
+    <label>覆盖年份 <select v-model="year">
       <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
     </select></label>
   </section>
-  <FinancePanel :region="region" :year="study.year" />
+  <FinancePanel :region="region" :year="year" :snapshot-id="catalog.snapshot_id"/>
   <section v-if="failed" role="alert">覆盖查询失败，请重试或刷新快照。<button @click="retry++">重试</button></section>
   <section v-else-if="!data" role="status">正在核对覆盖范围…</section>
   <section v-else class="research">
-    <h2>来源序列 <small>{{ region }} · {{ study.year }} 年</small></h2>
+    <h2>来源序列 <small>{{ region }} · {{ year }} 年</small></h2>
     <aside v-if="data.sync_failed && !catalog.sync_failed">最近同步失败。以下为上次成功快照。</aside>
     <p>自 2000 年起统计。首末年之间可能有缺口。年度缺失表示其他年份有值；来源未覆盖表示采集期内没有有效值；不适用表示该口径不用于此地区。</p>
     <div class="scroll" tabindex="0">

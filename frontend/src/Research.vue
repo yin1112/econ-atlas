@@ -2,7 +2,10 @@
 import { computed, ref, watch, toRefs } from 'vue'
 import type { Study } from './metrics'
 import { useAnalysis } from './analysis'
-import { fetchSeries, type Catalog, type Series } from './metrics'
+import { fetchSeries, formatValue, type Catalog, type Series } from './metrics'
+import StudyControls from './StudyControls.vue'
+import type { EvidenceTarget } from './study'
+const emit=defineEmits<{evidence:[target:EvidenceTarget]}>()
 import Trend from './Trend.vue'
 import SourceNotes from './SourceNotes.vue'
 
@@ -21,7 +24,8 @@ const retry = ref(0)
 const { stats, calculationFailed } = useAnalysis(props.study,props.catalog,retry,supported)
 const failed = ref(false)
 const data = ref<Series[]>()
-const years = computed(() => data.value?.[0]?.points.map(p => p.year) ?? [])
+const years = computed(() => [...new Set(data.value?.flatMap(s=>s.points.map(p=>p.year)))].sort((a,b)=>a-b))
+const gdp = computed(()=>data.value?.find(s=>s.indicator===ids.usd && s.region.code===region.value)?.points.find(p=>p.year===year.value))
 const priorYears = computed(() => years.value.filter(y => y < year.value))
 watch(year, () => {
   if (years.value.length && !priorYears.value.includes(base.value)) base.value = priorYears.value.at(-1) ?? year.value
@@ -35,10 +39,9 @@ watch([region, retry], async (_, __, cleanup) => {
   try {
     const pairs: [string, string][] = Object.values(ids).map(id => [id, region.value])
     pairs.push([ids.usd, 'WLD'])
-    const rows = await fetchSeries(pairs, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), props.catalog.synced_at)
+    const rows = await fetchSeries(pairs, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), props.catalog.snapshot_id)
     if (controller.signal.aborted) return
     data.value = rows
-    if (years.value.length && !years.value.includes(year.value)) year.value = years.value.at(-1)!
     if (!priorYears.value.includes(base.value)) base.value = priorYears.value[0] ?? year.value
   } catch {
     if (!controller.signal.aborted) failed.value = true
@@ -109,19 +112,7 @@ const versions = computed(() => new Set(data.value?.map(s => s.upstream_date ?? 
 <template>
   <section v-if="!supported">当前快照缺少专题指标。请备份后重新同步并刷新页面。</section>
   <div v-else class="research">
-    <section class="picker controls">
-      <label>研究对象 <select v-model="region">
-        <option v-for="r in economies" :key="r.code" :value="r.code">{{ r.name }}</option>
-      </select></label>
-      <template v-if="years.length">
-        <label>研究年份 <select v-model="year">
-          <option v-for="y in years.slice().reverse()" :key="y" :value="y">{{ y }}</option>
-        </select></label>
-        <label v-if="priorYears.length">趋势基期 <select v-model="base">
-          <option v-for="y in priorYears" :key="y" :value="y">{{ y }}</option>
-        </select></label>
-      </template>
-    </section>
+    <StudyControls :catalog="catalog" :study="study" :years="years" @select-economy="region=$event" @select-year="year=$event"/>
     <section v-if="failed || calculationFailed" role="alert">无法读取同一快照的研究数据。<button @click="retry++">重试</button></section>
     <section v-else-if="!data" role="status">正在核对年度序列…</section>
     <section v-else-if="!years.length">尚无数据，请先运行 <code>python -m backend.sync</code>。</section>
@@ -130,6 +121,11 @@ const versions = computed(() => new Set(data.value?.map(s => s.upstream_date ?? 
       <section>
         <small>{{ place?.name }} · {{ year }} 年 / 对比 {{ year - 1 }} 年</small>
         <h2>美元 GDP 和实际产出变化方向一致吗？</h2>
+        <div class="controls">
+          现价 GDP <strong>{{ gdp?.value==null?'当年缺值':`${formatValue(gdp.value,'USD')} 万亿美元` }}</strong>
+          <button v-if="gdp?.batch && gdp.value!=null" @click="emit('evidence',{indicator:ids.usd,economy:region,period:String(year),batch:gdp.batch,snapshotId:catalog.snapshot_id})">核对 GDP 原始记录</button>
+          <small v-else>无当年来源记录</small>
+        </div>
         <div class="facts">
           <div v-for="card in cards" :key="card.label">
             <p>{{ card.label }}</p><strong>{{ percent(card.value) }}</strong><small>{{ card.kind }}</small>

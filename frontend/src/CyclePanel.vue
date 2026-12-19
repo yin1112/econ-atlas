@@ -4,9 +4,9 @@ import {fmt,useCycle,type CycleResult} from './cycle'
 import type {Region,Study} from './metrics'
 import CycleCompare from './CycleCompare.vue'
 import CycleTimeline from './CycleTimeline.vue'
-const props=defineProps<{study:Study;places:Region[];policy:string;snapshot?:string}>()
+const props=defineProps<{study:Study;places:Region[];policy:string;snapshot:string;detail?:boolean}>()
 const quarter=ref(4)
-const expanded=ref(false)
+const expanded=ref(!!props.detail)
 const cutoff=ref('')
 const historical=ref(false)
 const selected=computed(()=>`${props.study.year}-Q${quarter.value}`)
@@ -38,23 +38,25 @@ const detail=useCycle<CycleResult>(()=>focus.value&&data.value?`cycle/${props.st
   <section aria-label="经济周期分析" class="cycle">
     <div class="meta">
       <h2>经济周期分析 <small>{{ study.region }} · {{ selected }}</small></h2>
-      <button :aria-expanded="expanded" @click="expanded=!expanded">{{ expanded?'收起分析':'展开周期分析' }}</button>
+      <button v-if="!props.detail && policy!=='latest'" :aria-expanded="expanded" @click="expanded=!expanded">{{ expanded?'收起分析':'展开周期分析' }}</button>
     </div>
     <p v-if="policy==='latest'">各指标最新值可能不在同一季度。请选择指定年份或共同年份进行周期判断。</p>
     <template v-else>
-      <div class="controls">
+      <div v-if="expanded" class="controls">
         <label>研究季度 <select v-model="quarter"><option v-for="q in 4" :key="q" :value="q">第 {{ q }} 季度</option></select></label>
         <label>数据版本 <select v-model="historical"><option :value="false">最新修订重算</option><option :value="true">历史时点</option></select></label>
         <label v-if="historical">截止时间（UTC）<input type="datetime-local" v-model="cutoff"></label>
       </div>
+      <p v-if="historical && cutoff">历史时点 · {{ cutoff }} UTC</p>
       <p v-if="historical&&!cutoff">请选择研究截止时间。</p>
       <p v-else-if="error" role="alert">{{ error }} <button @click="retry++">重试</button></p>
       <template v-else-if="data">
-        <div class="facts">
+        <div v-if="expanded" class="facts">
           <div><small>增长与通胀动能象限</small><strong>{{ data.clock.phase }}</strong><small>{{ data.reliability }} · 实验规则</small></div>
           <div><small>实际 GDP 同比</small><strong>{{ fmt(data.clock.growth,'%') }}</strong><small>较上季 {{ fmt(data.clock.momentum,' 个百分点') }}</small></div>
           <div><small>季度 CPI 同比均值</small><strong>{{ fmt(data.clock.inflation,'%') }}</strong><small>较上季 {{ fmt(data.clock.pressure,' 个百分点') }}</small></div>
         </div>
+        <b v-else>{{ data.clock.phase }} · {{ data.reliability }} · 实验规则</b>
         <p v-if="data.gaps.length">缺少完整证据：{{ data.gaps.join('、') }}。检查相邻两季及来源发布版本。</p>
         <small>{{ data.basis }}。象限只描述增长和通胀的变化方向，不能单独认定衰退或物价高企。</small>
         <template v-if="expanded">

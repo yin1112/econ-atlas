@@ -290,7 +290,7 @@ def install(app, db, config):
     service = base.at()
 
     def context(mode: str="latest", as_of: str|None=None, snapshot_id: str|None=None):
-        if (mode,as_of,snapshot_id)==("latest",None,None):
+        if mode == "latest" and as_of is None and snapshot_id in (None, service.snapshot.snapshot_id):
             return service
         try:
             return base.at(mode,datetime.fromisoformat(as_of) if as_of is not None else None,snapshot_id)

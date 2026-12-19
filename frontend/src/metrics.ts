@@ -1,15 +1,17 @@
+import { readSnapshot } from './snapshot'
+
 export type Unit = keyof typeof display
 export type Point = { year: number; value: number | null; fallback?:boolean; source?:string; batch?:string }
 export type Region = { code: string; name: string; note?: string; parent?: string }
 export type Metric = { indicator: string; title: string; note: string; source: string; unit: Unit;
   economy_only?: boolean; upstream_date?: string | null }
-export type Catalog = { regions: Region[]; indicators: Metric[]; snapshot_id?:string; refresh_required?:string[]; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
+export type Catalog = { regions: Region[]; indicators: Metric[]; snapshot_id:string; refresh_required?:string[]; update_available?: boolean; sync_failed?: boolean; synced_at?: string | null }
 export type Study = {
   policy?: string; window?: string
   region: string; year: number; base: number; reference: string
   peers: string[]; metric?: string; start?: number; end?: number
 }
-export type Series = Metric & { region: Region; synced_at: string | null; points: Point[]; status?: string }
+export type Series = Metric & { region: Region; snapshot_id:string; synced_at: string | null; points: Point[]; status?: string }
 
 const unscaled = (label: string) => ({ label, divisor: 1, digits: 2, color: '#3861ad' })
 
@@ -29,15 +31,9 @@ export const display = {
   '基期=100': unscaled('基期=100'),
 }
 
-export async function fetchSeries(pairs: [string, string][], signal: AbortSignal, snapshot?: string | null): Promise<Series[]> {
-  const data = await Promise.all(pairs.map(async ([indicator, code]) => {
-    const response = await fetch(`/api/v2/series/${indicator}/${code}`, { signal })
-    if (!response.ok) throw new Error('序列请求失败')
-    return await response.json() as Series
-  }))
-  if (data.some(s => s.status !== 'not_applicable' &&
-    s.synced_at !== (snapshot === undefined ? data[0].synced_at : snapshot))) throw new Error('数据快照不一致')
-  return data
+export function fetchSeries(pairs: [string, string][], signal: AbortSignal, snapshot:string): Promise<Series[]> {
+  return Promise.all(pairs.map(([indicator, code]) =>
+    readSnapshot<Series>(`/api/v2/series/${indicator}/${code}`,snapshot,signal)))
 }
 
 export function matches(region: Region, query: string) {

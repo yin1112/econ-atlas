@@ -56,6 +56,7 @@ input[type=checkbox] { accent-color:#007565 }
 .common { background:#e6f6f1 }
 .scroll th:first-child { left:0; z-index:1 }
 .scroll td:first-child { position:sticky; left:0; background:#f4f8f8 }
+.scroll td:first-child button[id^="growth-"] { padding:2px 6px; text-decoration:underline; text-underline-offset:3px }
 .scroll td { white-space:nowrap }
 .research > section { margin-bottom:16px }
 .research h2 { margin-bottom:8px }
@@ -66,11 +67,32 @@ input[type=checkbox] { accent-color:#007565 }
 .research .scroll td:first-child { white-space:normal; min-width:160px; max-width:240px; overflow-wrap:anywhere }
 .research .scroll th { white-space:nowrap }
 nav { flex-wrap:wrap }
+dialog { width:min(960px,94vw); max-height:90vh; border:1px solid #ccdedd; border-radius:16px; padding:22px; color:inherit; overflow-wrap:anywhere }
+dialog::backdrop { background:#102e4280 }
+dialog > :first-child { margin-bottom:16px }
+dialog[aria-label="原始观测"] { width:min(520px,94vw) }
+.study { gap:16px; row-gap:10px }
+.study > label { color:#132e3e; font-weight:600 }
+.study details { max-width:100%; font-size:13px }
+.study details[open] { flex-basis:100%; display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:#f4f8f8; padding:12px; border-radius:10px }
+.study details[open] label { margin:8px 0 }
+summary { cursor:pointer; color:#12665c }
+button:focus-visible,summary:focus-visible { outline:3px solid #3271ad; outline-offset:2px }
+.bar button { color:white; background:#25495b; border:1px solid #54717b }
+.research > button { margin-bottom:18px }
+.research > section, .facts > div { overflow-wrap:anywhere }
+.facts > div { min-width:0 }
 @media(max-width:800px) {
   .panels { grid-template-columns:minmax(0,1fr) }
   section { padding:16px }
   .intro { margin-top:20px }
   .bar small { display:none }
+  .bar { gap:8px }
+  .bar button { margin-left:auto }
+  .bar span { display:none }
+  .study > label { width:100%; justify-content:space-between }
+  .study > label select { width:62% }
+  dialog { padding:12px }
   button { padding:10px }
   .value { font-size:34px }
 }

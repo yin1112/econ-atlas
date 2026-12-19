@@ -27,6 +27,13 @@ export function useCycle<T>(url:()=>string){
       }
       if(!response.ok) throw new Error(response.status===409?'快照已变化，请刷新页面':'周期数据读取失败')
       const json=await response.json()
+      const params=new URL(path,location.origin).searchParams
+      const expected=params.get('snapshot_id')
+      if(params.get('mode')==='as_of' && !expected &&
+        (json.mode!=='as_of'|| Date.parse(json.as_of)!==Date.parse(params.get('as_of')??'')))
+        throw new Error('无法核对历史版本，请检查截止时间')
+      if(!json.snapshot_id || (expected && json.snapshot_id!==expected))
+        throw new Error('快照已变化，请刷新页面')
       if(!ctrl.signal.aborted) data.value=json
     }catch(e){
       if(!ctrl.signal.aborted) error.value=e instanceof Error?e.message:'读取失败'

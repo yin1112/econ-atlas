@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { display, formatValue, type Study, type Unit } from './metrics'
 import Trend from './Trend.vue'
+import { readSnapshot } from './snapshot'
 
 type Input = {
   indicator:string; economy:string; period:string; batch:string; source:string; code:string
@@ -23,7 +24,8 @@ type Board = {
   failed_feeds:string[]
   groups:Group[]; insights:Group[]; covered:number; total:number; synced_at?:string
 }
-const props = defineProps<{study:Study; policy:string; stamp?:string|null}>()
+const props = defineProps<{study:Study; policy:string; snapshotId:string}>()
+const expanded=ref(false)
 const board = ref<Board>()
 const failed = ref(false)
 const retry = ref(0)
@@ -50,10 +52,7 @@ watch([query,retry],async ([url],old,cleanup)=>{
   selected.value=undefined
   failed.value=false
   try {
-    const res=await fetch(url,{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)])})
-    if(!res.ok) throw Error()
-    const data:Board=await res.json()
-    if(data.synced_at && data.synced_at!==props.stamp) throw Error()
+    const data=await readSnapshot<Board>(url,props.snapshotId,AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)]))
     if(!ctrl.signal.aborted) board.value=data
   } catch {
     if(!ctrl.signal.aborted) failed.value=true
@@ -65,9 +64,7 @@ watch([query,retry],async ([url],old,cleanup)=>{
   <section class="board">
     <div class="meta">
       <h2>国家经济画像 <small>{{ study.region }} · {{ study.year }}</small></h2>
-      <label>历史窗口 <select v-model="span">
-        <option value="5">近 5 年</option><option value="10">近 10 年</option><option value="all">全部历史</option>
-      </select></label>
+      <button :aria-expanded="expanded" @click="expanded=!expanded">维度详情</button>
     </div>
     <p v-if="failed" role="alert">画像读取失败，请重试或刷新快照。<button @click="retry++">重试画像</button></p>
     <template v-if="board">
@@ -83,14 +80,15 @@ watch([query,retry],async ([url],old,cleanup)=>{
         <div v-for="q in board.insights" :key="q.title">
           <small>{{ q.title }} · {{ study.year }}</small>
           <button v-for="r in q.items" :key="r.id" @click="selected=r">
-            {{ r.title }} <b>{{ show(r) }}</b>
+            {{ r.title }} · {{ r.period }} <b>{{ show(r) }}</b>
             <span v-if="r.change!=null">较上年 {{ delta(r) }}</span>
           </button>
           <p>{{ q.note }}</p>
         </div>
       </div>
-      <p>展开维度查看口径与证据。年度、月末和季度分别标期，变化对照上年同期。财政实绩状态未知，可能含估计或预测。</p>
-      <div class="dimensions">
+      <p v-if="!board.insights?.length">暂无综合摘要，请在维度详情核对读数与缺口。</p>
+      <div v-show="expanded" role="region" aria-label="维度详情" class="dimensions">
+        <p>年度、月末和季度分别标期，变化对照上年同期。财政实绩状态未知，可能含估计或预测。</p>
         <details v-for="g in board.groups" :key="g.title">
           <summary>{{ g.title }}
             <span v-for="r in g.items" :key="r.id">{{ r.title }} · {{ r.period }} <b>{{ show(r) }}</b></span>
@@ -121,7 +119,7 @@ watch([query,retry],async ([url],old,cleanup)=>{
           <p v-if="selected.stats">有效 {{ selected.stats.count }} 年 · 均值 {{ show(selected,selected.stats.mean) }} · 窗口末年分位 {{ selected.stats.rank==null?'—':selected.stats.rank.toFixed(1)+'%' }}</p>
           <p>{{ selected.formula ?? '来源公布值' }} · <a :href="selected.source" target="_blank" rel="noopener">原始来源</a> {{ selected.version }}</p>
           <p v-for="p in selected.inputs" :key="p.period">
-            <a :href="`/api/v2/lineage/${p.indicator}/${p.economy}/${p.period}?batch=${p.batch}`" target="_blank" rel="noopener">{{ p.source }} {{ p.code }} · {{ p.area }} {{ p.period }}</a>
+            <a :href="`/api/v2/lineage/${p.indicator}/${p.economy}/${p.period}?batch=${encodeURIComponent(p.batch)}&snapshot_id=${snapshotId}`" target="_blank" rel="noopener">{{ p.source }} {{ p.code }} · {{ p.area }} {{ p.period }}</a>
             {{ p.value }} {{ p.unit }} {{ p.fallback?'补位':'' }} · 同步 {{ p.synced_at }} · 批次 {{ p.batch }}
           </p>
         </section>
