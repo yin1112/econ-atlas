@@ -122,7 +122,9 @@ const mixed = computed(() => new Set(rows.value?.map(s=>s.upstream_date)).size >
   <div v-else class="research">
     <StudyControls :catalog="catalog" :study="study" :years="years" :profile="profile"
       @select-economy="region=$event" @select-year="year=$event"/>
-    <ProfileBoard v-if="profile" :study="study" :policy="policy" :snapshot-id="catalog.snapshot_id" />
+    <ProfileBoard v-if="profile" :study="study" :policy="policy" :snapshot-id="catalog.snapshot_id">
+      <template #evaluation><slot name="evaluation"/></template>
+    </ProfileBoard>
     <div v-if="profile" class="controls picker">
       <button @click="emit('open','research')">经济增长、价格与汇率</button>
       <button @click="emit('open','labour')">经济增长与就业</button>

@@ -121,6 +121,7 @@ const versions = computed(() => new Set(data.value?.map(s => s.upstream_date ?? 
       <section>
         <small>{{ place?.name }} · {{ year }} 年 / 对比 {{ year - 1 }} 年</small>
         <h2>美元 GDP 和实际产出变化方向一致吗？</h2>
+        <slot name="evaluation"/>
         <div class="controls">
           现价 GDP <strong>{{ gdp?.value==null?'当年缺值':`${formatValue(gdp.value,'USD')} 万亿美元` }}</strong>
           <button v-if="gdp?.batch && gdp.value!=null" @click="emit('evidence',{indicator:ids.usd,economy:region,period:String(year),batch:gdp.batch,snapshotId:catalog.snapshot_id})">核对 GDP 原始记录</button>

@@ -9,6 +9,7 @@ import { readSnapshot, snapshotChanged } from './snapshot'
 import Trend from './Trend.vue'
 import Compare from './Compare.vue'
 import Research from './Research.vue'
+import IndicatorStates from './IndicatorStates.vue'
 import { display, formatValue, fetchSeries, matches, type Catalog, type Series } from './metrics'
 
 const catalog = ref<Catalog>()
@@ -206,8 +207,12 @@ refresh()
       <p v-else>{{ unavailable?'原始记录不可用，请核对来源和批次。':'正在核对原始记录…' }}</p>
     </dialog>
     <Profile v-if="(mode === 'profile' || mode === 'labour' || mode === 'finance') && catalog" :key="mode"
-      :catalog="catalog" :study="study" :mode="mode" @open="open" />
-    <Research v-else-if="mode === 'research' && catalog" :catalog="catalog" :study="study" @evidence="openEvidence" />
+      :catalog="catalog" :study="study" :mode="mode" @open="open">
+      <template #evaluation><IndicatorStates :study="study" :snapshot-id="catalog.snapshot_id"/></template>
+    </Profile>
+    <Research v-else-if="mode === 'research' && catalog" :catalog="catalog" :study="study" @evidence="openEvidence">
+      <template #evaluation><IndicatorStates :study="study" :snapshot-id="catalog.snapshot_id"/></template>
+    </Research>
     <Compare v-else-if="mode === 'compare' && catalog" :catalog="catalog" :study="study" :initial="study.region || selected" @apply="open('profile')" />
     <template v-else>
     <section v-if="catalog" class="picker">

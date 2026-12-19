@@ -84,6 +84,7 @@ watch([query,retry],async ([url],old,cleanup)=>{
             <span v-if="r.change!=null">较上年 {{ delta(r) }}</span>
           </button>
           <p>{{ q.note }}</p>
+          <slot v-if="q.title==='周期'" name="evaluation"/>
         </div>
       </div>
       <p v-if="!board.insights?.length">暂无综合摘要，请在维度详情核对读数与缺口。</p>
